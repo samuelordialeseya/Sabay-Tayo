@@ -41,10 +41,10 @@ public class DialogueBeatTest {
         check("Stranger beat text strips Stranger: prefix", "Aray! Grabe naman 'yon!".equals(b3.getText()));
 
         // 3b. Conductor beat
-        String conductorLine = "Conductor: Grand Terminal Batangas!";
+        String conductorLine = "Conductor: San Juan!";
         DialogueBeat b3c = DialogueBeat.fromLine(conductorLine, player, stranger);
         check("Conductor beat speaker is Conductor", "Conductor".equals(b3c.getSpeaker()));
-        check("Conductor beat text strips Conductor: prefix", "Grand Terminal Batangas!".equals(b3c.getText()));
+        check("Conductor beat text strips Conductor: prefix", "San Juan!".equals(b3c.getText()));
 
         // 4. Token formatting inside beat
         String tokenLine = "{S_they} glanced briefly at the empty space beside {s_them}.";

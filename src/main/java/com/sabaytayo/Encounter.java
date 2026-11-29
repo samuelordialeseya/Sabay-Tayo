@@ -32,7 +32,7 @@ public class Encounter {
         // S01: The Empty Seat (Opening Scene - Bus stop wait -> boarding aisle -> asking to sit)
         Scene s01 = new Scene("S01");
         s01.addDialogueLine("It was a rainy afternoon. You stood under the bus stop shelter, watching the wet street as rain pattered onto the asphalt.");
-        s01.addDialogueLine("You: Oh, here's the bus!");
+        s01.addDialogueLine("You: Ayun, may bus na!");
         s01.addDialogueLine("You stepped inside and looked down the crowded aisle. Almost every seat was taken—until you spotted one last empty seat beside a stranger by the window wearing earphones.");
         s01.addDialogueLine("You: Excuse me, may nakaupo ba rito?");
         s01.addDialogueLine("{S_they} glanced briefly at the empty space beside {s_them}, gently shifted {s_their} bag onto {s_their} lap, and gave {player} a small nod as {they} settled into {their} seat.");
@@ -54,10 +54,10 @@ public class Encounter {
             "[Sarcastic] \"Parang mas mabilis pa yata kung nilakad na lang natin 'to.\"",
             "S03",
             "(Napatingin sa iyo and smiled slightly.) \"Haha, baka nga. Ang bagal talaga ng usad.\"",
-            "(Napatingin sa iyo and smiled awkwardly.) \"Okaayy??\" {S_they} gave a brief look before turning back to the window."
+            "(Napatingin sa iyo and smiled awkwardly.) \"Ah... okay?\" {S_they} gave a brief look before turning back to the window."
         ));
         s02.addChoice(new BluntChoice(
-            "[Blunt] \"Mukhang hindi tayo makakarating agad.\"",
+            "[Blunt] \"Matatagalan pa tayo nito.\"",
             "S03",
             "{S_they} nodded slightly, seemingly agreeing with your observation, before looking back down at {s_their} phone.",
             "\"...\" ({S_they} glanced at you briefly, then looked right back down at {s_their} phone.)"
@@ -82,13 +82,13 @@ public class Encounter {
             "\"Oo, okay lang naman. Salamat.\" {S_they} gave a small nod and adjusted {s_their} seat."
         ));
         s03.addChoice(new SarcasticChoice(
-            "[Sarcastic] \"Araymo! Si kuya driver talaga, may pa-headbang experience pa.\"",
+            "[Sarcastic] \"Aray mo! Si kuya driver talaga, may pa-headbang experience pa.\"",
             "S04B",
             "(Napatingin sa iyo at bahagyang natawa.) \"Grabe ka naman! Pero ang lakas nga ng preno.\"",
             "(Napatingin sa iyo.) \"Hala, grabe ka naman. Masakit kaya.\" {S_they} did not seem particularly amused."
         ));
         s03.addChoice(new BluntChoice(
-            "[Blunt] \"Mag-ingat ka. Baka mauntog ka ulit kapag pumreno.\"",
+            "[Blunt] \"Uy, Ingat.\"",
             "S04C",
             "\"Oo nga. Hindi ko naman kasi inasahan.\" {S_they} adjusted {s_their} seat and held onto the side of it.",
             "\"Oo nga. Hindi ko naman kasi inasahan.\" {S_they} adjusted {s_their} seat and kept a quiet distance."
@@ -96,7 +96,7 @@ public class Encounter {
         s03.addChoice(new ContinueChoice(
             "[Quiet] Say nothing and let {s_them} recover.",
             "S04C",
-            "You noticed that {s_they} had hit {s_their} head, but you decided not to say anything. {S_they} slowly adjusted {s_them}self and looked outside again."
+            "You noticed that {s_they} had hit {s_their} head, but you decided not to say anything. {S_they} slowly sat back up and looked outside again."
         ));
         scenes.put("S03", s03);
 
@@ -126,8 +126,8 @@ public class Encounter {
         // S05A: WARM LANE PART 1 (Lianne Sc 6 + Sc 7: Proper Introduction & Common Ground - Turn 3A)
         Scene s05a = new Scene("S05A");
         s05a.addDialogueLine("A few minutes later, traffic started to ease. {S_they} put {s_their} phone down, no longer as occupied as before. You took the chance to introduce yourself.");
-        s05a.addDialogueLine("You: By the way, I don't think we've introduced ourselves yet. I'm {player}.");
-        s05a.addDialogueLine("Stranger: Oh. I'm {seatmate}. Nice to meet you.");
+        s05a.addDialogueLine("You: By the way, ano pala pangalan mo?");
+        s05a.addDialogueLine("Stranger: Oh, {seatmate}. Nice to meet you!");
         s05a.addDialogueLine("{S_they} gave {player} a small, polite smile before checking the road signs outside, leaving {them} wondering what to ask next.");
         s05a.addChoice(new SincereChoice(
             "[Sincere] \"Madalas ka bang sumakay sa bus na 'to?\"",
@@ -142,7 +142,7 @@ public class Encounter {
             "Hindi naman. Sanay lang sa daan."
         ));
         s05a.addChoice(new BluntChoice(
-            "[Blunt] \"Malayo pa ba destination mo?\"",
+            "[Blunt] \"Malayo pa ba bababaan mo?\"",
             "S06A",
             "Medyo malayo pa. Ikaw, ilang stops ka pa?",
             "Medyo malayo pa."
@@ -153,9 +153,9 @@ public class Encounter {
             "You decided to let the conversation rest. You looked outside as the bus passed through familiar streets while {s_they} returned to {s_their} phone."
         ));
         s05a.addChoice(new FlirtyChoice(
-            "[Flirty] \"At least hindi naman boring ang biyahe kapag may katabi kang gaya mo.\"",
+            "[Flirty] \"At least hindi boring 'yung biyahe ngayon—may nakakausap ako.\"",
             "S06A",
-            "(Bahagyang nagulat.) \"Ah... wow.\" {S_they} looked away, a small smile appearing before turning back to the window.",
+            "(Bahagyang nagulat.) \"Hala, grabe naman... haha.\" {S_they} looked away, a small smile appearing before turning back to the window.",
             "(Bahagyang nagulat.) \"Ah... okay.\" {S_they} looked away quietly."
         ));
         scenes.put("S05A", s05a);
@@ -165,7 +165,7 @@ public class Encounter {
         s05b.addDialogueLine("A few minutes later, traffic started to ease, but the quiet wall between you remained. Neither of you brought up names.");
         s05b.addDialogueLine("{S_they} kept {s_their} earphones in, occasionally glancing at the road signs outside. You wondered whether to break the ice or let the silence stay.");
         s05b.addChoice(new SincereChoice(
-            "[Sincere] \"Madalas ka bang sumakay sa bus na 'to? Pasensya na pala kanina kung medyo awkward.\"",
+            "[Sincere] \"Madalas ka bang sumakay sa bus na 'to?\"",
             "S06B",
             "Okay lang. Oo, minsan kapag may kailangan akong puntahan.",
             "Ah, okay lang. Minsan lang kapag kailangan."
@@ -177,7 +177,7 @@ public class Encounter {
             "\"Hindi naman.\" {S_they} glanced away without much reaction."
         ));
         s05b.addChoice(new BluntChoice(
-            "[Blunt] \"Malayo pa ba destination mo?\"",
+            "[Blunt] \"Malayo pa ba bababaan mo?\"",
             "S06B",
             "Medyo malayo pa. Ikaw?",
             "\"Medyo malayo pa.\" {S_they} turned right back toward the window."
@@ -208,7 +208,7 @@ public class Encounter {
         s06a.addChoice(new BluntChoice(
             "[Blunt] \"Oo. Mas convenient kasi.\"",
             "S07",
-            "Ah, okay. Fair enough.",
+            "Ah, sabagay. Mas okay nga 'yon.",
             "Ah, okay."
         ));
         s06a.addChoice(new ContinueChoice(
@@ -219,7 +219,7 @@ public class Encounter {
         s06a.addChoice(new FlirtyChoice(
             "[Flirty] \"Oo, pero mas naging interesting naman 'yung biyahe ngayon.\"",
             "S07",
-            "(Napatingin sa iyo.) \"Ah... ganun ba?\" {S_they} gave a small smile before looking away.",
+            "(Napatingin sa iyo.) \"Ah... gano'n ba?\" {S_they} gave a small smile before looking away.",
             "(Napatingin sa iyo.) \"Ah... okay.\" {S_they} glanced away."
         ));
         scenes.put("S06A", s06a);
@@ -254,25 +254,25 @@ public class Encounter {
         ));
         scenes.put("S06B", s06b);
 
-        // S07: MERGE - Almost There (Conductor calls out Grand Terminal Batangas, then leaves before choices)
+        // S07: MERGE - Almost There (Conductor calls out San Juan, then leaves before choices)
         Scene s07 = new Scene("S07");
-        s07.addDialogueLine("Time passed as the bus neared the terminal. The conductor stepped up the aisle, tapping his ticket puncher against the rail.");
-        s07.addDialogueLine("Conductor: Grand Terminal Batangas! Grand Terminal na tayo—mga bababa sa terminal, maghanda na!");
+        s07.addDialogueLine("Time passed as the bus neared San Juan. The conductor stepped up the aisle, tapping his ticket puncher against the rail.");
+        s07.addDialogueLine("Conductor: San Juan! San Juan na tayo—mga bababa sa San Juan, maghanda na!");
         s07.addDialogueLine("The conductor moved further down the aisle. {S_they} glanced out the window as you realized you might not have another opportunity to speak before getting off.");
         s07.addChoice(new SincereChoice(
-            "[Sincere] \"Mukhang malapit na tayo sa Grand Terminal. Ingat ka pauwi.\"",
+            "[Sincere] \"Mukhang malapit na tayo sa San Juan. Ingat ka pauwi.\"",
             "S08",
             "Ikaw rin. Ingat.",
             "Ikaw rin. Ingat."
         ));
         s07.addChoice(new SarcasticChoice(
-            "[Sarcastic] \"Mukhang dito na matatapos ang bus adventure natin.\"",
+            "[Sarcastic] \"Mukhang dito na matatapos 'yung biyahe natin.\"",
             "S08",
             "(Bahagyang napangiti.) \"Oo nga. Buti naman nakarating din.\"",
             "Oo nga. Buti nakarating din."
         ));
         s07.addChoice(new BluntChoice(
-            "[Blunt] \"Grand Terminal na pala. Malapit na akong bumaba.\"",
+            "[Blunt] \"San Juan na pala. Malapit na akong bumaba.\"",
             "S08",
             "Ah, sige. Ingat.",
             "Ah, sige. Ingat."
@@ -283,7 +283,7 @@ public class Encounter {
             "You decided not to say anything else. You simply prepared your things and waited for your stop."
         ));
         s07.addChoice(new FlirtyChoice(
-            "[Flirty] \"Sayang naman. Parang gusto ko pa sanang makilala ka.\"",
+            "[Flirty] \"Sayang naman, bitin 'yung kwentuhan natin.\"",
             "S08",
             "(Napatingin sa iyo.) \"Ohh...\" {S_they} looked away for a moment, seemingly thinking about what to say next.",
             "(Napatingin sa iyo.) \"Ah... sige.\" {S_they} looked away quietly."
@@ -300,7 +300,7 @@ public class Encounter {
         s08.addDialogueLine("Conductor: Wala na ba? Wala nang bababa?");
         s08.addDialogueLine("The bus finally approached {player}'s stop. {They} stood up and prepared to leave, looking back at {s_them} one last time.");
         s08.addChoice(new SincereChoice(
-            "[Sincere] \"Dito na pala ako! Wait—ano nga ulit IG mo? Para makapag-usap pa tayo kahit paano.\"",
+            "[Sincere] \"Dito na pala ako! Wait—ano nga pala IG mo?\"",
             "ENDING",
             2,
             "(Natawa nang mahina at kinuha ang phone.) \"Sure! Follow mo na lang ako—ingat ka pauwi!\" {S_they} waved warmly as you stepped off the bus.",
@@ -309,7 +309,7 @@ public class Encounter {
         s08.addChoice(new SarcasticChoice(
             "[Sarcastic] \"Dito na 'ko. Huwag ka sanang ma-late bukas!\"",
             "ENDING",
-            "(Napairap nang nakangiti.) \"Mas nauna pa akong sumakay sa'yo. Ingat na lang!\" You smirked and headed toward the exit.",
+            "(Napairap nang nakangiti.) \"Mas nauna pa akong sumakay sa 'yo. Ingat na lang!\" You smirked and headed toward the exit.",
             "\"Sige. Ingat.\" {S_they} answered briefly as you made your way toward the exit."
         ));
         s08.addChoice(new BluntChoice(
@@ -347,14 +347,14 @@ public class Encounter {
             s08Variant = "LOVERS";
             Scene s08 = new Scene("S08");
             s08.addDialogueLine("Conductor: Wala na ba? Wala nang bababa?");
-            s08.addDialogueLine("You: Wait—saan ka nga ulit bababa?");
-            s08.addDialogueLine("Stranger: Sa Ayala pa ako. Bakit?");
+            s08.addDialogueLine("You: Wait—saan ka nga pala bababa?");
+            s08.addDialogueLine("Stranger: Sa Lucena pa ako. Bakit?");
             s08.addDialogueLine("You: Hmm... may oras pa naman ako.");
             s08.addChoice(new FlirtyChoice(
                 "[Flirty] \"Sabay tayo?\"",
                 "ENDING",
-                "(Nagulat saglit, then smiled softly.) \"Sige... sabay tayo.\" You stayed right there in your seat beside {s_them} as the bus continued toward Ayala.",
-                "(Nagulat saglit, then smiled softly.) \"Sige... sabay tayo.\" You stayed right there in your seat beside {s_them} as the bus continued toward Ayala."
+                "(Nagulat saglit, then smiled softly.) \"Sige... sabay tayo.\" You stayed right there in your seat beside {s_them} as the bus continued toward Lucena.",
+                "(Nagulat saglit, then smiled softly.) \"Sige... sabay tayo.\" You stayed right there in your seat beside {s_them} as the bus continued toward Lucena."
             ) {
                 @Override
                 public boolean isUnlocked(Momentum momentum) {
