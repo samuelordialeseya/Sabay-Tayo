@@ -603,6 +603,7 @@ public class EncounterView extends StackPane {
         syncSceneMusic(current.getSceneId(), 0);
 
         typewriter.stop();
+        app.stopVoiceOver();
         stopAutoTimer();
         pendingNextSceneId = null;
         hideChoices();
@@ -613,7 +614,8 @@ public class EncounterView extends StackPane {
 
         List<String> lines = current.getDialogueLines();
         for (int i = 0; i < lines.size(); i++) {
-            currentBeats.add(DialogueBeat.fromLine(lines.get(i), app.getPlayer(), app.getStranger()));
+            String voicePath = StageCue.resolveSceneVoicePath(current.getSceneId(), i, encounter.getS08Variant());
+            currentBeats.add(DialogueBeat.fromLine(lines.get(i), app.getPlayer(), app.getStranger()).withVoicePath(voicePath));
             currentBeatCues.add(StageCue.forSceneBeat(current.getSceneId(), i, momentum, encounter.getS08Variant()));
         }
 
@@ -674,11 +676,20 @@ public class EncounterView extends StackPane {
         }
 
         if (instantRestore) {
+            app.stopVoiceOver();
             typewriter.stop();
             dialogueLabel.setText(beat.getText() != null ? beat.getText() : "");
             onBeatTypingComplete();
         } else {
-            typewriter.play(dialogueLabel, beat.getText(), this::onBeatTypingComplete);
+            boolean voicePlaying = false;
+            if (beat.getVoicePath() != null) {
+                voicePlaying = app.playVoiceOver(beat.getVoicePath());
+            } else if (!beat.isKeepPreviousVoice()) {
+                app.stopVoiceOver();
+            } else {
+                voicePlaying = app.isVoiceOverPlaying();
+            }
+            typewriter.play(dialogueLabel, beat.getText(), !voicePlaying, this::onBeatTypingComplete);
         }
     }
 
@@ -818,6 +829,7 @@ public class EncounterView extends StackPane {
     private void handleChoiceSelected(DialogueChoice choice) {
         pushSnapshot();
         typewriter.stop();
+        app.stopVoiceOver();
         stopAutoTimer();
         hideChoices();
 
@@ -836,10 +848,14 @@ public class EncounterView extends StackPane {
             currentBeats.add(new DialogueBeat("Narrator", reaction));
             currentBeatCues.add(StageCue.forChoiceSpeakBeat(choice));
         } else {
+            String activeSceneId = encounter.getCurrentSceneId();
+            String activeS08Variant = encounter.getS08Variant();
+
             // Beat 0: Player speaks (focused on MC)
             String playerSpoken = stripOuterQuotes(stripTonePrefix(choice.getText()));
             String formattedPlayerSpoken = ScriptFormatter.format(playerSpoken, app.getPlayer(), app.getStranger());
-            currentBeats.add(new DialogueBeat(app.getPlayerName(), formattedPlayerSpoken));
+            String speakVo = StageCue.resolveChoiceSpeakVoicePath(activeSceneId, activeS08Variant, choice);
+            currentBeats.add(new DialogueBeat(app.getPlayerName(), formattedPlayerSpoken, speakVo, false));
             currentBeatCues.add(StageCue.forChoiceSpeakBeat(choice));
 
             // Beat 1+: Split spoken dialogue and narrative description into separate beats
@@ -849,10 +865,18 @@ public class EncounterView extends StackPane {
                         : "Amara";
                 List<DialogueBeat> reactionBeats = DialogueBeat.splitReaction(reaction, strangerName);
                 StageCue reactionCue = StageCue.forChoiceReactionBeat(choice, reaction, momentum);
+                String reactionVo = StageCue.resolveChoiceReactionVoicePath(activeSceneId, activeS08Variant, choice, momentum);
                 boolean strangerHasSpoken = false;
                 for (int i = 0; i < reactionBeats.size(); i++) {
                     DialogueBeat rb = reactionBeats.get(i);
-                    currentBeats.add(rb);
+                    boolean firstSpokenBeat = !strangerHasSpoken && !"Narrator".equals(rb.getSpeaker());
+                    if (firstSpokenBeat && reactionVo != null) {
+                        currentBeats.add(rb.withVoicePath(reactionVo));
+                    } else if (strangerHasSpoken && reactionVo != null) {
+                        currentBeats.add(rb.keepingPreviousVoice());
+                    } else {
+                        currentBeats.add(rb);
+                    }
                     StageCue beatCue = (i == 0) ? reactionCue : reactionCue.withoutEffect();
                     beatCue = StageCue.adjustReactionBeat(beatCue, rb.getSpeaker(), strangerHasSpoken);
                     currentBeatCues.add(beatCue);
@@ -955,6 +979,7 @@ public class EncounterView extends StackPane {
                 stopAutoTimer();
                 hideNextIndicator();
                 showingChoices = true;
+                app.stopVoiceOver();
                 renderChoices(current);
                 setSpeakerFocus(true, false, false);
             } else {
@@ -980,6 +1005,7 @@ public class EncounterView extends StackPane {
         backBtn.setDisable(historyStack.isEmpty());
 
         typewriter.stop();
+        app.stopVoiceOver();
         stopAutoTimer();
         stopBgFadeAnimation(false);
         stopBusHeadlightArrival();
@@ -1019,6 +1045,7 @@ public class EncounterView extends StackPane {
                 stopAutoTimer();
                 hideNextIndicator();
                 showingChoices = true;
+                app.stopVoiceOver();
                 renderChoices(current);
                 setSpeakerFocus(true, false, false);
             }
@@ -1092,6 +1119,16 @@ public class EncounterView extends StackPane {
         if (showingChoices || !autoMode) {
             return;
         }
+        if (app.isVoiceOverPlaying()) {
+            app.setOnVoiceFinished(() -> {
+                if (autoMode && !showingChoices && !typewriter.isTyping()) {
+                    autoAdvanceTimer = new PauseTransition(Duration.millis(350));
+                    autoAdvanceTimer.setOnFinished(e -> triggerAdvanceAction());
+                    autoAdvanceTimer.play();
+                }
+            });
+            return;
+        }
         int len = dialogueLabel.getText() != null ? dialogueLabel.getText().length() : 0;
         int delay = Math.max(AUTO_MIN_DELAY_MS, Math.min(AUTO_MAX_DELAY_MS, AUTO_BASE_DELAY_MS + len * AUTO_MS_PER_CHAR));
         autoAdvanceTimer = new PauseTransition(Duration.millis(delay));
@@ -1100,6 +1137,7 @@ public class EncounterView extends StackPane {
     }
 
     private void stopAutoTimer() {
+        app.setOnVoiceFinished(null);
         if (autoAdvanceTimer != null) {
             autoAdvanceTimer.stop();
             autoAdvanceTimer = null;
@@ -1143,6 +1181,7 @@ public class EncounterView extends StackPane {
 
     private void proceedToNextScene(String nextId) {
         typewriter.stop();
+        app.stopVoiceOver();
         stopAutoTimer();
         pendingNextSceneId = null;
 
@@ -1189,6 +1228,7 @@ public class EncounterView extends StackPane {
         }
         transitioningToEnding = true;
         typewriter.stop();
+        app.stopVoiceOver();
         stopAutoTimer();
         stopBgFadeAnimation(false);
         stopBusHeadlightArrival();
@@ -1227,6 +1267,7 @@ public class EncounterView extends StackPane {
 
     private void cleanupTimers() {
         typewriter.stop();
+        app.stopVoiceOver();
         stopAutoTimer();
         stopBgFadeAnimation(false);
         stopBusHeadlightArrival();

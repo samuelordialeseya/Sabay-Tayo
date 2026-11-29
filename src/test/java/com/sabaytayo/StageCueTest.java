@@ -1,5 +1,9 @@
 package com.sabaytayo;
 
+import java.io.File;
+import java.util.HashSet;
+import java.util.Set;
+
 // Tests StageCue beat-by-beat camera cuts, CG hooks, sprite visibility, and choice reactions.
 public class StageCueTest {
 
@@ -155,6 +159,113 @@ public class StageCueTest {
         ContinueChoice quiet = new ContinueChoice("[Quiet] Look outside.", "S03", "Quiet rain.");
         StageCue quietCue = StageCue.forChoiceSpeakBeat(quiet);
         check("Quiet choice switches to rainy window CG", StageCue.CG_QUIET_WINDOW.equals(quietCue.getCgPath()));
+
+        // Voiceover mapping coverage: every non-Conductor resolved path exists and every MP3 in assets/AUDIO/vo/ is reachable
+        Set<String> referencedVoFiles = new HashSet<>();
+        Encounter voEncounter = new Encounter();
+        String[] s08Variants = new String[]{"STANDARD", "LOVERS", "BLOCKED"};
+        boolean allResolvedExist = true;
+
+        for (String sceneId : voEncounter.getScenes().keySet()) {
+            if ("S08".equals(sceneId)) {
+                continue;
+            }
+            Scene sc = voEncounter.getScenes().get(sceneId);
+            for (int i = 0; i < sc.getDialogueLines().size(); i++) {
+                String path = StageCue.resolveSceneVoicePath(sceneId, i, "STANDARD");
+                if (path != null) {
+                    String fname = path.substring(path.lastIndexOf('/') + 1);
+                    if (!fname.contains("conductor")) {
+                        referencedVoFiles.add(fname);
+                        if (StageCue.class.getResource(path) == null) {
+                            allResolvedExist = false;
+                        }
+                    }
+                }
+            }
+            for (DialogueChoice ch : sc.getChoices()) {
+                if (!ch.isSpokenChoice()) {
+                    continue;
+                }
+                String speakPath = StageCue.resolveChoiceSpeakVoicePath(sceneId, "STANDARD", ch);
+                if (speakPath == null || StageCue.class.getResource(speakPath) == null) {
+                    allResolvedExist = false;
+                } else {
+                    referencedVoFiles.add(speakPath.substring(speakPath.lastIndexOf('/') + 1));
+                }
+                for (Momentum testM : new Momentum[]{warmM, coldM}) {
+                    String reactPath = StageCue.resolveChoiceReactionVoicePath(sceneId, "STANDARD", ch, testM);
+                    if (reactPath != null) {
+                        if (StageCue.class.getResource(reactPath) == null) {
+                            allResolvedExist = false;
+                        }
+                        referencedVoFiles.add(reactPath.substring(reactPath.lastIndexOf('/') + 1));
+                    }
+                }
+            }
+        }
+
+        // Check all 3 S08 branches (STANDARD, LOVERS, BLOCKED)
+        RelationshipStats loversStats = new RelationshipStats();
+        loversStats.adjustTrust(30);
+        loversStats.adjustAttraction(20);
+        RelationshipStats blockedStats = new RelationshipStats();
+        blockedStats.adjustAnnoyance(30);
+        RelationshipStats standardStats = new RelationshipStats();
+        RelationshipStats[] s08Stats = new RelationshipStats[]{standardStats, loversStats, blockedStats};
+
+        for (int v = 0; v < s08Variants.length; v++) {
+            voEncounter.prepareFinalScene(s08Stats[v]);
+            Scene s08 = voEncounter.getScenes().get("S08");
+            String variant = voEncounter.getS08Variant();
+            for (int i = 0; i < s08.getDialogueLines().size(); i++) {
+                String path = StageCue.resolveSceneVoicePath("S08", i, variant);
+                if (path != null) {
+                    String fname = path.substring(path.lastIndexOf('/') + 1);
+                    if (!fname.contains("conductor")) {
+                        referencedVoFiles.add(fname);
+                        if (StageCue.class.getResource(path) == null) {
+                            allResolvedExist = false;
+                        }
+                    }
+                }
+            }
+            for (DialogueChoice ch : s08.getChoices()) {
+                if (!ch.isSpokenChoice()) {
+                    continue;
+                }
+                String speakPath = StageCue.resolveChoiceSpeakVoicePath("S08", variant, ch);
+                if (speakPath == null || StageCue.class.getResource(speakPath) == null) {
+                    allResolvedExist = false;
+                } else {
+                    referencedVoFiles.add(speakPath.substring(speakPath.lastIndexOf('/') + 1));
+                }
+                for (Momentum testM : new Momentum[]{warmM, coldM}) {
+                    String reactPath = StageCue.resolveChoiceReactionVoicePath("S08", variant, ch, testM);
+                    if (reactPath != null) {
+                        if (StageCue.class.getResource(reactPath) == null) {
+                            allResolvedExist = false;
+                        }
+                        referencedVoFiles.add(reactPath.substring(reactPath.lastIndexOf('/') + 1));
+                    }
+                }
+            }
+        }
+
+        check("All resolved scene & choice VO paths exist as resources", allResolvedExist);
+
+        File voFolder = new File("src/main/resources/assets/AUDIO/vo");
+        File[] diskFiles = voFolder.listFiles((dir, name) -> name.endsWith(".mp3"));
+        boolean allDiskReferenced = diskFiles != null && diskFiles.length == 89;
+        if (diskFiles != null) {
+            for (File f : diskFiles) {
+                if (!referencedVoFiles.contains(f.getName())) {
+                    allDiskReferenced = false;
+                    System.out.println("UNREACHABLE VO FILE: " + f.getName());
+                }
+            }
+        }
+        check("All 89 VO MP3 files in assets/AUDIO/vo are reachable by StageCue", allDiskReferenced);
 
         System.out.println("\n===== STAGE CUE TEST SUMMARY =====");
         System.out.println("Passed: " + passed + " | Failed: " + failed);
