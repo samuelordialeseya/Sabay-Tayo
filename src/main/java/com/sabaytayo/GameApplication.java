@@ -27,6 +27,7 @@ public class GameApplication extends Application {
     private static final String AMBIENT_RAIN_BUS_PATH = "/assets/AUDIO/sfx_rain_bus_loop.mp3";
     private static final double DEFAULT_BGM_VOLUME = 0.14;
     private static final double DEFAULT_SFX_VOLUME = 0.45;
+    private static final double DEFAULT_VOICE_VOLUME = 0.85;
     private static final double AMBIENT_RAIN_SCALE = 0.25;
 
     private Stage primaryStage;
@@ -39,6 +40,11 @@ public class GameApplication extends Application {
     // Continuous bus/rain ambient loop (active during S01-S08)
     private MediaPlayer ambientPlayer;
     private boolean ambientActive = false;
+
+    // One-shot character voiceover player (plays alongside BGM and rain ambience)
+    private MediaPlayer voicePlayer;
+    private double voiceVolume = DEFAULT_VOICE_VOLUME;
+    private Runnable onVoiceFinishedCallback;
 
     // UI & story sound effects
     private AudioClip textBlipClip;
@@ -264,6 +270,62 @@ public class GameApplication extends Application {
         }
     }
 
+    // Plays a one-shot voiceover clip alongside BGM and rain ambience, replacing any active line.
+    // Returns true if the audio resource was found and playback started.
+    public boolean playVoiceOver(String resourcePath) {
+        stopVoiceOver();
+        if (resourcePath == null) {
+            return false;
+        }
+        try {
+            URL audioUrl = getClass().getResource(resourcePath);
+            if (audioUrl == null) {
+                return false; // Skip unrecorded lines cleanly (e.g. unvoiced Conductor takes)
+            }
+            Media media = new Media(audioUrl.toExternalForm());
+            MediaPlayer player = new MediaPlayer(media);
+            player.setVolume(voiceVolume);
+            player.setOnEndOfMedia(() -> {
+                Runnable done = onVoiceFinishedCallback;
+                stopVoiceOver();
+                if (done != null) {
+                    done.run();
+                }
+            });
+            player.setOnError(() -> {
+                Runnable done = onVoiceFinishedCallback;
+                stopVoiceOver();
+                if (done != null) {
+                    done.run();
+                }
+            });
+            voicePlayer = player;
+            player.play();
+            return true;
+        } catch (Exception e) {
+            System.err.println("Notice: Could not play voiceover " + resourcePath + ": " + e.getMessage());
+            return false;
+        }
+    }
+
+    public void setOnVoiceFinished(Runnable callback) {
+        onVoiceFinishedCallback = callback;
+    }
+
+    // Stops and disposes the active voiceover player immediately.
+    public void stopVoiceOver() {
+        onVoiceFinishedCallback = null;
+        if (voicePlayer != null) {
+            voicePlayer.stop();
+            voicePlayer.dispose();
+            voicePlayer = null;
+        }
+    }
+
+    public boolean isVoiceOverPlaying() {
+        return voicePlayer != null;
+    }
+
     private void syncAmbientAudioState() {
         if (ambientPlayer != null) {
             ambientPlayer.setVolume(sfxVolume * AMBIENT_RAIN_SCALE);
@@ -312,6 +374,7 @@ public class GameApplication extends Application {
     @Override
     public void stop() {
         stopBackgroundMusic();
+        stopVoiceOver();
         if (ambientPlayer != null) {
             ambientPlayer.stop();
             ambientPlayer.dispose();
@@ -322,6 +385,7 @@ public class GameApplication extends Application {
     // Switches the screen to the character setup / start view
     public void showStart() {
         stopBusAmbience();
+        stopVoiceOver();
         switchBackgroundMusic(BGM_MENU_PATH);
         this.stats = new RelationshipStats();
         this.momentum = new Momentum();
@@ -368,6 +432,7 @@ public class GameApplication extends Application {
 
     // Switches the screen to the final stats & outcome breakdown view
     public void showEnding() {
+        stopVoiceOver();
         EndingView endingView = new EndingView(this, stats, momentum);
         activeScene.setRoot(endingView);
     }

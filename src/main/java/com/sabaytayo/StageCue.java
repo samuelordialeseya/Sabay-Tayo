@@ -484,4 +484,104 @@ public class StageCue {
                         "deadpan", "neutral", true, true, EffectType.QUIET_LOOK_AWAY, false);
         }
     }
+
+    private static final String VO_DIR = "/assets/AUDIO/vo/";
+
+    // Resolves the voiceover MP3 path for a scripted scene opening line, or null if unvoiced.
+    public static String resolveSceneVoicePath(String sceneId, int beatIndex, String s08Variant) {
+        if (sceneId == null) {
+            return null;
+        }
+        switch (sceneId) {
+            case "S01":
+                if (beatIndex == 1) return VO_DIR + "vo_s01_mc_01.mp3";
+                if (beatIndex == 3) return VO_DIR + "vo_s01_mc_02.mp3";
+                return null;
+            case "S03":
+                return (beatIndex == 2) ? VO_DIR + "vo_s03_stranger_01.mp3" : null;
+            case "S04A":
+                return (beatIndex == 1) ? VO_DIR + "vo_s04a_stranger_01.mp3" : null;
+            case "S04B":
+                return (beatIndex == 1) ? VO_DIR + "vo_s04b_stranger_01.mp3" : null;
+            case "S05A":
+                if (beatIndex == 1) return VO_DIR + "vo_s05a_mc_intro.mp3";
+                if (beatIndex == 2) return VO_DIR + "vo_s05a_stranger_intro.mp3";
+                return null;
+            case "S06A":
+                return (beatIndex == 1) ? VO_DIR + "vo_s06a_stranger_01.mp3" : null;
+            case "S06B":
+                if (beatIndex == 1) return VO_DIR + "vo_s06b_mc_01.mp3";
+                if (beatIndex == 2) return VO_DIR + "vo_s06b_stranger_01.mp3";
+                return null;
+            case "S07":
+                return (beatIndex == 1) ? VO_DIR + "vo_s07_conductor_01.mp3" : null;
+            case "S08":
+                String variant = (s08Variant != null) ? s08Variant : "STANDARD";
+                if ("LOVERS".equals(variant)) {
+                    if (beatIndex == 0) return VO_DIR + "vo_s08_conductor_01.mp3";
+                    if (beatIndex == 1) return VO_DIR + "vo_s08a_mc_01.mp3";
+                    if (beatIndex == 2) return VO_DIR + "vo_s08a_stranger_01.mp3";
+                    if (beatIndex == 3) return VO_DIR + "vo_s08a_mc_02.mp3";
+                    return null;
+                }
+                if ("BLOCKED".equals(variant)) {
+                    if (beatIndex == 0) return VO_DIR + "vo_s08_conductor_01.mp3";
+                    if (beatIndex == 2) return VO_DIR + "vo_s08b_stranger_01.mp3";
+                    return null;
+                }
+                return (beatIndex == 0) ? VO_DIR + "vo_s08_conductor_01.mp3" : null;
+            default:
+                return null;
+        }
+    }
+
+    // Resolves the MC voiceover MP3 path for Beat 0 of a spoken player choice.
+    public static String resolveChoiceSpeakVoicePath(String sceneId, String s08Variant, DialogueChoice choice) {
+        if (sceneId == null || choice == null || !choice.isSpokenChoice() || choice.getTone() == null) {
+            return null;
+        }
+        String sceneKey = resolveVoSceneKey(sceneId, s08Variant);
+        String toneKey = choice.getTone().toLowerCase();
+        String path = VO_DIR + "vo_" + sceneKey + "_mc_" + toneKey + ".mp3";
+        return (StageCue.class.getResource(path) != null) ? path : null;
+    }
+
+    // Resolves the Stranger's reaction voiceover MP3 path (warm/cold or shared single-take fallback).
+    // Note: vo_s07_stranger_sarcastic_warm.mp3 currently holds an "Ikaw rin. Ingat." take and can be swapped directly.
+    public static String resolveChoiceReactionVoicePath(String sceneId, String s08Variant,
+                                                        DialogueChoice choice, Momentum momentum) {
+        if (sceneId == null || choice == null || !choice.isSpokenChoice() || choice.getTone() == null) {
+            return null;
+        }
+        if ("S08".equals(sceneId) && "LOVERS".equals(s08Variant)) {
+            String loversPath = VO_DIR + "vo_s08a_stranger_02.mp3";
+            return (StageCue.class.getResource(loversPath) != null) ? loversPath : null;
+        }
+        String sceneKey = resolveVoSceneKey(sceneId, s08Variant);
+        String toneKey = choice.getTone().toLowerCase();
+        String warmth = (momentum != null && momentum.getValue() >= 0) ? "warm" : "cold";
+
+        String specific = VO_DIR + "vo_" + sceneKey + "_stranger_" + toneKey + "_" + warmth + ".mp3";
+        if (StageCue.class.getResource(specific) != null) {
+            return specific;
+        }
+        String shared = VO_DIR + "vo_" + sceneKey + "_stranger_" + toneKey + ".mp3";
+        if (StageCue.class.getResource(shared) != null) {
+            return shared;
+        }
+        return null;
+    }
+
+    private static String resolveVoSceneKey(String sceneId, String s08Variant) {
+        if ("S08".equals(sceneId)) {
+            if ("LOVERS".equals(s08Variant)) {
+                return "s08a";
+            }
+            if ("BLOCKED".equals(s08Variant)) {
+                return "s08b";
+            }
+            return "s08c";
+        }
+        return sceneId.toLowerCase();
+    }
 }

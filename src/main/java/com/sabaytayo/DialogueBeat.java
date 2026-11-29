@@ -8,10 +8,18 @@ public class DialogueBeat {
 
     private final String speaker;
     private final String text;
+    private final String voicePath;
+    private final boolean keepPreviousVoice;
 
     public DialogueBeat(String speaker, String text) {
+        this(speaker, text, null, false);
+    }
+
+    public DialogueBeat(String speaker, String text, String voicePath, boolean keepPreviousVoice) {
         this.speaker = speaker;
         this.text = text;
+        this.voicePath = voicePath;
+        this.keepPreviousVoice = keepPreviousVoice;
     }
 
     public String getSpeaker() {
@@ -20,6 +28,22 @@ public class DialogueBeat {
 
     public String getText() {
         return text;
+    }
+
+    public String getVoicePath() {
+        return voicePath;
+    }
+
+    public boolean isKeepPreviousVoice() {
+        return keepPreviousVoice;
+    }
+
+    public DialogueBeat withVoicePath(String newVoicePath) {
+        return new DialogueBeat(speaker, text, newVoicePath, false);
+    }
+
+    public DialogueBeat keepingPreviousVoice() {
+        return new DialogueBeat(speaker, text, null, true);
     }
 
     // Helper to parse a dialogue line into a DialogueBeat based on its prefix.

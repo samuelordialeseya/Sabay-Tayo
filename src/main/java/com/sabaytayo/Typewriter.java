@@ -23,6 +23,10 @@ public class Typewriter {
     }
 
     public void play(Label targetLabel, String fullText, Runnable afterDone) {
+        play(targetLabel, fullText, true, afterDone);
+    }
+
+    public void play(Label targetLabel, String fullText, boolean playBlip, Runnable afterDone) {
         stop();
 
         if (fullText == null || fullText.isEmpty()) {
@@ -42,7 +46,7 @@ public class Typewriter {
         timeline = new Timeline(new KeyFrame(Duration.millis(app.getTypingDelayMs()), e -> {
             charIndex[0]++;
             targetLabel.setText(fullText.substring(0, charIndex[0]));
-            if (charIndex[0] % 3 == 1 && !java.lang.Character.isWhitespace(fullText.charAt(charIndex[0] - 1))) {
+            if (playBlip && charIndex[0] % 3 == 1 && !java.lang.Character.isWhitespace(fullText.charAt(charIndex[0] - 1))) {
                 app.playTextBlip();
             }
         }));
