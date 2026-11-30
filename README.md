@@ -294,8 +294,7 @@ mvn javafx:run
   - *Evening Fall – Piano*, *I Can Feel it Coming*, *Clear Air*, *Montauk Point*, *Past Sadness*, *Loopster*, *Immersed*
 - **Framework** — [OpenJFX / JavaFX 21](https://openjfx.io)
 - **Build Tool** — [Apache Maven](https://maven.apache.org)
-- **CG Art** — Event CGs and ending illustrations generated with [Google Gemini](https://gemini.google.com) and [ChatGPT](https://chatgpt.com) (DALL·E)
-- **Character Sprites** — Original sprite artwork created for this project
+- **CG Art & Character Sprites** — All artwork generated with [Google Gemini](https://gemini.google.com) and [ChatGPT](https://chatgpt.com) (DALL·E)
 - **Voice Acting** — Recorded and produced for the project
 
 ---
