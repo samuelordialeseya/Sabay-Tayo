@@ -31,7 +31,6 @@ public class EndingView extends StackPane {
 
     private static final double LETTERBOX_HEIGHT = 42.0;
 
-    private final BusAtmosphereLayer atmosphereLayer;
     private final ImageView bgView;
     private final Region toneOverlay;
     private final Region topLetterbox;
@@ -64,7 +63,8 @@ public class EndingView extends StackPane {
         setClip(rootClip);
 
         app.stopBusAmbience();
-        app.switchBackgroundMusic(outcome.getEndingBgmPath());
+        int bgmFadeInMs = (outcome instanceof LoverOutcome) ? 2500 : 0;
+        app.switchBackgroundMusic(outcome.getEndingBgmPath(), bgmFadeInMs);
         if (outcome.playsChimeOnReveal()) {
             app.playPhoneNotificationSfx();
         }
@@ -83,9 +83,6 @@ public class EndingView extends StackPane {
 
         widthProperty().addListener((obs, oldW, newW) -> updateCoverFit());
         heightProperty().addListener((obs, oldH, newH) -> updateCoverFit());
-
-        atmosphereLayer = new BusAtmosphereLayer();
-        atmosphereLayer.setAtmosphereEnabled(app.isAtmosphereEnabled());
 
         // Subtle warm/cool emotional wash that eases out as the Ending CG settles
         toneOverlay = new Region();
@@ -252,12 +249,10 @@ public class EndingView extends StackPane {
         sceneProperty().addListener((obs, oldScene, newScene) -> {
             if (oldScene != null) {
                 oldScene.removeEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
-                atmosphereLayer.stop();
                 stopEndingAnimations();
             }
             if (newScene != null) {
                 newScene.addEventFilter(KeyEvent.KEY_PRESSED, keyHandler);
-                atmosphereLayer.start();
                 updateCoverFit();
                 if (startInCgPhase) {
                     playEndingCgReveal();
@@ -266,7 +261,7 @@ public class EndingView extends StackPane {
         });
 
         getChildren().addAll(
-                bgView, atmosphereLayer, toneOverlay,
+                bgView, toneOverlay,
                 topLetterbox, bottomLetterbox,
                 cgPlaceholderOverlay, dimOverlay, cardWrapper,
                 cgPromptLabel, introCurtain, topControls

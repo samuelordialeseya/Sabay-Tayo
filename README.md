@@ -292,7 +292,7 @@ mvn javafx:run
 
 - **Music** — Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [Creative Commons: By Attribution 4.0](http://creativecommons.org/licenses/by/4.0/)
   - *Evening Fall – Piano*, *I Can Feel it Coming*, *Clear Air*, *Montauk Point*, *Past Sadness*, *Loopster*, *Immersed*
-- **Additional Acoustic Track** — [*Closer (Acoustic)*](https://www.youtube.com/watch?v=cB_mzZaa9Io) (GEHLEE — Acoustic Karaoke)
+- **Additional Tracks** — [*Closer*](https://www.youtube.com/watch?v=IdZEv52a1ig) by GEHLEE (Universal Records Philippines) & [*Closer (Acoustic)*](https://www.youtube.com/watch?v=cB_mzZaa9Io) (GEHLEE — Acoustic Karaoke)
 - **Framework** — [OpenJFX / JavaFX 21](https://openjfx.io)
 - **Build Tool** — [Apache Maven](https://maven.apache.org)
 - **CG Art & Character Sprites** — All artwork generated with [Google Gemini](https://gemini.google.com) and [ChatGPT](https://chatgpt.com) (DALL·E)

@@ -1,6 +1,9 @@
 package com.sabaytayo;
 
 import java.net.URL;
+import javafx.animation.KeyFrame;
+import javafx.animation.KeyValue;
+import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
 import javafx.geometry.Pos;
@@ -13,6 +16,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.media.AudioClip;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
+import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
@@ -33,6 +37,7 @@ public class GameApplication extends Application {
     private Stage primaryStage;
     private Scene activeScene;
     private MediaPlayer bgmPlayer;
+    private Timeline bgmFadeTimeline;
     private String currentBgmPath = null;
     private boolean musicMuted = false;
     private double musicVolume = DEFAULT_BGM_VOLUME;
@@ -60,7 +65,6 @@ public class GameApplication extends Application {
 
     // Shared VN presentation settings
     private int typingDelayMs = 18;
-    private boolean atmosphereEnabled = true;
     private boolean cgPlaceholderEnabled = true;
 
     private RelationshipStats stats;
@@ -191,10 +195,6 @@ public class GameApplication extends Application {
         return typingDelayMs;
     }
 
-    public boolean isAtmosphereEnabled() {
-        return atmosphereEnabled;
-    }
-
     public boolean isCgPlaceholderEnabled() {
         return cgPlaceholderEnabled;
     }
@@ -206,6 +206,10 @@ public class GameApplication extends Application {
 
     // Stops and disposes the active background music track (e.g. tense silence before the sudden brake).
     public void stopBackgroundMusic() {
+        if (bgmFadeTimeline != null) {
+            bgmFadeTimeline.stop();
+            bgmFadeTimeline = null;
+        }
         if (bgmPlayer != null) {
             bgmPlayer.stop();
             bgmPlayer.dispose();
@@ -216,6 +220,11 @@ public class GameApplication extends Application {
 
     // Switches the looping background music track across menus, dialogue lanes, sudden brake, and endings.
     public void switchBackgroundMusic(String resourcePath) {
+        switchBackgroundMusic(resourcePath, 0);
+    }
+
+    // Switches the looping background music track with an optional volume fade-in (in milliseconds).
+    public void switchBackgroundMusic(String resourcePath, int fadeInMs) {
         if (resourcePath == null) {
             return;
         }
@@ -233,9 +242,20 @@ public class GameApplication extends Application {
             Media media = new Media(audioUrl.toExternalForm());
             bgmPlayer = new MediaPlayer(media);
             bgmPlayer.setCycleCount(MediaPlayer.INDEFINITE);
-            bgmPlayer.setVolume(musicVolume);
             bgmPlayer.setMute(musicMuted);
-            bgmPlayer.play();
+            if (fadeInMs > 0) {
+                bgmPlayer.setVolume(0.0);
+                bgmPlayer.play();
+                bgmFadeTimeline = new Timeline(
+                        new KeyFrame(javafx.util.Duration.ZERO, new KeyValue(bgmPlayer.volumeProperty(), 0.0)),
+                        new KeyFrame(javafx.util.Duration.millis(fadeInMs), new KeyValue(bgmPlayer.volumeProperty(), musicVolume))
+                );
+                bgmFadeTimeline.setOnFinished(e -> bgmFadeTimeline = null);
+                bgmFadeTimeline.play();
+            } else {
+                bgmPlayer.setVolume(musicVolume);
+                bgmPlayer.play();
+            }
         } catch (Exception e) {
             System.err.println("Notice: Could not play background music: " + e.getMessage());
         }
@@ -329,7 +349,7 @@ public class GameApplication extends Application {
     private void syncAmbientAudioState() {
         if (ambientPlayer != null) {
             ambientPlayer.setVolume(sfxVolume * AMBIENT_RAIN_SCALE);
-            ambientPlayer.setMute(!ambientActive || sfxMuted || !atmosphereEnabled);
+            ambientPlayer.setMute(!ambientActive || sfxMuted);
         }
     }
 
@@ -396,6 +416,7 @@ public class GameApplication extends Application {
         if (activeScene == null) {
             Rectangle2D bounds = Screen.getPrimary().getBounds();
             activeScene = new Scene(startView, bounds.getWidth(), bounds.getHeight());
+            activeScene.setFill(Color.web("#140f1c"));
             try {
                 String css = getClass().getResource("/com/sabaytayo/style.css").toExternalForm();
                 activeScene.getStylesheets().add(css);
@@ -410,6 +431,9 @@ public class GameApplication extends Application {
 
     // Switches the screen to the bus encounter dialogue view
     public void showEncounter() {
+        if (stranger != null) {
+            stranger.setNameKnown(false);
+        }
         Encounter encounter = new Encounter();
         activeEncounterView = new EncounterView(this, stats, momentum, encounter);
         activeScene.setRoot(activeEncounterView);
