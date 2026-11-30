@@ -1,48 +1,313 @@
-# Sabay Tayo?
+<p align="center">
+  <img src="assets/readme/title_card.gif" alt="Sabay Tayo? — Title Card" width="100%" />
+</p>
 
-**Sabay Tayo?** is a JavaFX 21 branching visual novel set on a rainy evening bus commute in the Philippines. It tracks how your dialogue choices shape **Trust**, **Attraction**, **Respect**, **Annoyance**, and **Momentum**, branching across a 12-scene Two-Lane dialogue graph into five possible endings.
+<h1 align="center">Sabay Tayo?</h1>
 
-## Features
-- **Character & Pronoun Customization (`StartView`):** Set your name and choose pronouns (`He/Him`, `She/Her`, `They/Them`) for both the player and your seatmate.
-- **12-Scene Two-Lane Dialogue Graph (`Encounter`, `Scene`):** Branches at the sudden brake incident (`S03` -> `S04A`/`S04B`/`S04C`), splits into a Warm Lane (`S05A` -> `S06A`) or Cold Lane (`S05B` -> `S06B`) based on Momentum, merges at `S07`, and resolves into `S08` (`LOVERS`, `BLOCKED`, or `STANDARD`).
-- **5 Relationship Outcomes (`OutcomeClassifier`):** `BlockedOutcome`, `LoverOutcome`, `BestFriendOutcome`, `RivalOutcome`, and `AcquaintanceOutcome`.
-- **Visual Novel Stage & Audio (`EncounterView`, `EndingView`, `StageCue`, `GameApplication`):** Per-beat expressions, Event CG angle cuts, conductor aisle cameo, animated rain/streetlight atmosphere, dedicated Main Menu, warm/cold dialogue, Sudden Brake, and per-ending BGM tracks, rain-bus ambient loop, Foley/UI SFX, and outcome-specific Ending CGs revealed before the final results & badge card.
+<p align="center">
+  <em>A rainy evening. A stranger. One bus ride that could change everything.</em>
+</p>
 
-## Project Structure
-- `src/main/java/com/sabaytayo/` — Core OOP models, scene graph, JavaFX views, and custom exceptions
-- `src/main/resources/assets/` — Character sprites (`MC/`, `FEM-C/`, `CONDUCTOR/`), backgrounds (`BACKGROUNDS/`), Event CGs (`CG/`), and audio (`AUDIO/`)
-- `src/test/java/com/sabaytayo/` — Unit tests for dialogue beats, scene graph reachability, stats, pronouns, outcome classification, and stage cues
+<p align="center">
+  <img src="https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white" alt="Java 21" />
+  <img src="https://img.shields.io/badge/JavaFX-21.0.5-0078D7?style=flat-square&logo=java&logoColor=white" alt="JavaFX" />
+  <img src="https://img.shields.io/badge/Maven-Build-C71A36?style=flat-square&logo=apachemaven&logoColor=white" alt="Maven" />
+  <img src="https://img.shields.io/badge/Visual%20Novel-OOP%20Project-7C3AED?style=flat-square" alt="Visual Novel" />
+  <img src="https://img.shields.io/badge/Platform-Windows%20%7C%20macOS-333333?style=flat-square" alt="Platform" />
+</p>
 
-## Audio Credits
-Menu, sudden brake, and ending BGM tracks (`bgm_main_menu.mp3`, `bgm_sudden_brake.mp3`, `bgm_ending_*.mp3`) include music by Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under Creative Commons: By Attribution 4.0 License (`Late Night Radio`, `I Can Feel it Coming`, `Clear Air`, `Montauk Point`, `Past Sadness`, `Loopster`, `Immersed`).
+---
 
-## How to Run (Temporary Guide)
+## 🌧️ About the Game
+
+> *It's 8:47 PM. The rain hasn't let up since afternoon.*
+> *You're on the last express bus home — earphones in, eyes forward.*
+> *Then someone sits beside you.*
+
+**Sabay Tayo?** is a branching JavaFX visual novel set on a rainy evening commute somewhere in the Philippines. Your dialogue choices quietly sculpt five hidden relationship stats across a 12-scene Two-Lane Dialogue Graph. One wrong word and she's gone. One right one, and maybe — just maybe — you don't ride home alone.
+
+---
+
+## ✨ Features
+
+| | Feature | Detail |
+|:---:|---|---|
+| 🎭 | **Customization** | Set your name and pronouns (He/Him · She/Her · They/Them) for both characters |
+| 🌿 | **Branching Graph** | 12 scenes — Two-Lane Dialogue Graph with Warm & Cold routes |
+| 💬 | **Dialogue Styles** | Sincere · Blunt · Sarcastic · Flirty · Continue |
+| 📊 | **Relationship Stats** | Trust · Attraction · Respect · Annoyance · Momentum |
+| 🎬 | **Event CGs** | 10 hand-drawn event CGs + per-beat character expressions |
+| 🎵 | **Full Score** | Per-ending BGM · rain-bus ambient loop · voice acting (VO) |
+| 🏆 | **Five Endings** | Lovers · Best Friends · Rivals · Blocked · Acquaintances |
+
+---
+
+## 📊 The Relationship Stats System
+
+Every choice you make shifts five hidden stats. There's no health bar — just the quiet weight of words.
+
+| Stat | What It Measures | Raised By | Lowered By |
+|---|---|---|---|
+| 💙 **Trust** | Honesty & vulnerability | Sincere choices | Blunt deflections |
+| 💗 **Attraction** | Romantic tension | Flirty choices | Cold distance |
+| 🤝 **Respect** | Mutual regard | Thoughtful replies | Dismissive tone |
+| 😤 **Annoyance** | Her patience with you | Rude / awkward moments | *(can't unsay things)* |
+| ⚡ **Momentum** | Conversation energy | Keeping things alive | Silence / topic drops |
+
+---
+
+## 🗺️ Scene Graph
+
+The full 12-scene Two-Lane Dialogue Graph — from boarding to the final stop.
+
+```mermaid
+flowchart TD
+    S01["🚌 S01 — Boarding the Bus"] --> S02["💬 S02 — First Words"]
+    S02 --> S03["⚡ S03 — The Sudden Brake"]
+    S03 --> S04A["😳 S04A — She Lands on You"]
+    S03 --> S04B["😬 S04B — Awkward Recovery"]
+    S03 --> S04C["😶 S04C — Dead Silence"]
+    S04A --> S05A["🌸 Warm Lane"]
+    S04B --> S05A
+    S04B --> S05B["🌧️ Cold Lane"]
+    S04C --> S05B
+    S05A --> S06A["✨ S06A — Warmth Deepens"]
+    S05B --> S06B["❄️ S06B — Distance Grows"]
+    S06A --> S07["🛑 S07 — Last Stop Approaches"]
+    S06B --> S07
+    S07 --> S08["🏁 S08 — Ending Resolution"]
+    S08 --> E1["❤️ Lovers"]
+    S08 --> E2["🤝 Best Friends"]
+    S08 --> E3["⚔️ Rivals"]
+    S08 --> E4["🚫 Blocked"]
+    S08 --> E5["👋 Acquaintances"]
+```
+
+---
+
+## 🏆 The Five Endings
+
+<details>
+<summary>Click to reveal endings — <em>spoilers inside!</em></summary>
+<br>
+
+| | Ending | How to Reach It |
+|:---:|---|---|
+| ❤️ | **Lovers** | High Trust + Attraction + Momentum through the Warm Lane |
+| 🤝 | **Best Friends** | High Trust + Respect — the connection is real, just not romantic |
+| ⚔️ | **Rivals** | High Annoyance + clashing personalities — you made an impression, just not a good one |
+| 🚫 | **Blocked** | Annoyance threshold crossed — she's out before the bus stops |
+| 👋 | **Acquaintances** | Neutral stats, polite strangers — the ride ends, and so do you |
+
+</details>
+
+---
+
+## 🧱 OOP Principles Applied
+
+| OOP Pillar | How It's Used in Sabay Tayo? |
+|---|---|
+| **Encapsulation** | `RelationshipStats`, `Player`, `Stranger` — private fields with controlled getters/setters |
+| **Inheritance** | `DialogueChoice` is the parent; `SincereChoice`, `BluntChoice`, `SarcasticChoice`, `FlirtyChoice`, `ContinueChoice` all extend it |
+| **Polymorphism** | `OutcomeClassifier` picks the right `Outcome` subclass at runtime — same method call, five different results |
+| **Abstraction** | `DialogueChoice` and `Outcome` are abstract contracts; concrete subclasses handle the specifics |
+| **Custom Exceptions** | `InvalidNameException` guards name input; `SceneNotFoundException` guards scene navigation |
+
+---
+
+## 📐 UML Class Diagram
+
+```mermaid
+classDiagram
+    class Player {
+        -String name
+        -Pronouns pronouns
+        +getName() String
+        +getPronouns() Pronouns
+    }
+    class Stranger {
+        -String name
+        -Pronouns pronouns
+        +getName() String
+        +getPronouns() Pronouns
+    }
+    class RelationshipStats {
+        -int trust
+        -int attraction
+        -int respect
+        -int annoyance
+        -int momentum
+        +adjust(stat, delta) void
+        +get(stat) int
+    }
+    class DialogueChoice {
+        <<abstract>>
+        +apply(RelationshipStats) void
+        +getLabel() String
+    }
+    DialogueChoice <|-- SincereChoice
+    DialogueChoice <|-- BluntChoice
+    DialogueChoice <|-- SarcasticChoice
+    DialogueChoice <|-- FlirtyChoice
+    DialogueChoice <|-- ContinueChoice
+
+    class Outcome {
+        <<abstract>>
+        +getTitle() String
+        +getBadge() String
+        +getDescription() String
+    }
+    Outcome <|-- LoverOutcome
+    Outcome <|-- BestFriendOutcome
+    Outcome <|-- RivalOutcome
+    Outcome <|-- BlockedOutcome
+    Outcome <|-- AcquaintanceOutcome
+
+    class OutcomeClassifier {
+        +classify(RelationshipStats) Outcome
+    }
+    class Scene {
+        -String id
+        -List~DialogueBeat~ beats
+        +getBeats() List~DialogueBeat~
+        +getId() String
+    }
+    class Encounter {
+        -Map~String_Scene~ graph
+        +getScene(id) Scene
+    }
+    class DialogueBeat {
+        -String speaker
+        -String text
+        -List~DialogueChoice~ choices
+        +getChoices() List~DialogueChoice~
+    }
+
+    Encounter --> Scene
+    Scene --> DialogueBeat
+    DialogueBeat --> DialogueChoice
+    DialogueChoice --> RelationshipStats
+    OutcomeClassifier --> RelationshipStats
+    OutcomeClassifier --> Outcome
+    Player --> RelationshipStats
+    Stranger --> RelationshipStats
+```
+
+---
+
+## 📁 Project Structure
+
+```
+SabayTayoFX/
+├── src/
+│   ├── main/
+│   │   ├── java/com/sabaytayo/        ← All Java source (models, views, game logic)
+│   │   └── resources/assets/
+│   │       ├── AUDIO/                 ← BGM tracks, SFX, voice acting (100+ VO clips)
+│   │       ├── BACKGROUNDS/           ← Bus interior + rainy night backgrounds
+│   │       ├── CG/                    ← 10 event CGs + 5 ending CGs
+│   │       ├── CONDUCTOR/             ← Conductor cameo sprite
+│   │       ├── FEM-C/                 ← Stranger's expression sprites (20+ poses)
+│   │       ├── MC/                    ← Player's expression sprites (10+ poses)
+│   │       └── ui/endings/            ← 5 ending badge cards
+│   └── test/java/com/sabaytayo/      ← 7 JUnit test classes
+└── pom.xml                            ← Maven build configuration
+```
+
+---
+
+## 🚀 How to Run
 
 ### Requirements
-- **Java 21 (JDK 21)**
-- **Maven** (or **VS Code** / **IntelliJ IDEA** with Java & Maven extensions)
+- **Java 21** (JDK 21)
+- **Maven 3.x** *(or VS Code / IntelliJ IDEA with Java + Maven extensions)*
 
-### Windows (PowerShell / CMD)
-1. Clone and open the project folder:
-   ```powershell
-   git clone https://github.com/samuelordialeseya/Sabay-Tayo.git
-   cd Sabay-Tayo
-   ```
-2. Run with Maven:
-   ```powershell
-   mvn javafx:run
-   ```
-   *(If you don't have `mvn` in PATH, open the folder in VS Code or IntelliJ, go to the **Maven** panel -> `SabayTayoFX` -> `Plugins` -> `javafx` -> `javafx:run`, or run `src/main/java/com/sabaytayo/Main.java`.)*
+<details>
+<summary>🪟 Windows — PowerShell / CMD</summary>
 
-### macOS (Terminal)
-1. Make sure Java 21 and Maven are installed (e.g. via Homebrew):
-   ```bash
-   brew install openjdk@21 maven
-   ```
-2. Clone and run the project:
-   ```bash
-   git clone https://github.com/samuelordialeseya/Sabay-Tayo.git
-   cd Sabay-Tayo
-   mvn javafx:run
-   ```
-   *(Or open the project in VS Code / IntelliJ and run `javafx:run` from the Maven panel or `Main.java`.)*
+```powershell
+git clone https://github.com/samuelordialeseya/Sabay-Tayo.git
+cd Sabay-Tayo
+mvn javafx:run
+```
+
+> No `mvn` in PATH? Open the folder in **VS Code** or **IntelliJ**, go to the Maven panel → `SabayTayoFX` → `Plugins` → `javafx` → `javafx:run`.
+
+</details>
+
+<details>
+<summary>🍎 macOS — Terminal</summary>
+
+```bash
+brew install openjdk@21 maven
+git clone https://github.com/samuelordialeseya/Sabay-Tayo.git
+cd Sabay-Tayo
+mvn javafx:run
+```
+
+> Or open in VS Code / IntelliJ and run `javafx:run` from the Maven panel.
+
+</details>
+
+---
+
+## 📸 Screenshots & Highlights
+
+<table>
+  <tr>
+    <td><img src="assets/readme/screenshots/cg_boarding_seat.png" alt="Boarding Scene" /></td>
+    <td><img src="assets/readme/screenshots/cg_sudden_brake.png" alt="The Sudden Brake" /></td>
+    <td><img src="assets/readme/screenshots/cg_warm_earphone_smile.png" alt="Warm Moment" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>Boarding Scene</sub></td>
+    <td align="center"><sub>The Sudden Brake ⚡</sub></td>
+    <td align="center"><sub>Warm Earphone Moment 🎧</sub></td>
+  </tr>
+  <tr>
+    <td><img src="assets/readme/screenshots/cg_ending_lovers.png" alt="Lovers Ending" /></td>
+    <td><img src="assets/readme/screenshots/cg_ending_blocked.png" alt="Blocked Ending" /></td>
+    <td><img src="assets/readme/screenshots/cg_rainy_window_quiet.png" alt="Rainy Window" /></td>
+  </tr>
+  <tr>
+    <td align="center"><sub>❤️ Lovers Ending</sub></td>
+    <td align="center"><sub>🚫 Blocked Ending</sub></td>
+    <td align="center"><sub>🌧️ The Quiet Ride</sub></td>
+  </tr>
+</table>
+
+---
+
+## 👥 Team Members
+
+| Name | Role |
+|---|---|
+| **Lianne Jade B. Magtaas** | Game Design · Dialogue Writing · UI/UX |
+| **Samuel P. Ordiales** | Lead Developer · Architecture · JavaFX |
+| **Danica H. Ramirez** | Asset Production · Story · QA Testing |
+
+---
+
+## 🙏 Acknowledgments
+
+- **Music** — Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [Creative Commons: By Attribution 4.0](http://creativecommons.org/licenses/by/4.0/)
+  - *Evening Fall – Piano*, *I Can Feel it Coming*, *Clear Air*, *Montauk Point*, *Past Sadness*, *Loopster*, *Immersed*
+- **Framework** — [OpenJFX / JavaFX 21](https://openjfx.io)
+- **Build Tool** — [Apache Maven](https://maven.apache.org)
+- **Art & Sprites** — Original character illustrations and CGs created for this project
+- **Voice Acting** — Recorded and produced for the project
+
+---
+
+## 💌 Thank You
+
+> *Thanks for checking out* **Sabay Tayo?** *— a small story about the conversations we almost didn't have,*
+> *built with Java, way too many MP3s, and a genuine love for Philippine commute culture.*
+> *We hope at least one ending made you smile.* 🌧️
+
+<br/>
+
+<p align="center">
+  Built with ☕ and a lot of bus rides<br/>
+  <em>OOP Final Project · 2nd Year CS · 2025–2026</em>
+</p>
