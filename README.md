@@ -107,10 +107,10 @@ flowchart TD
 
 | OOP Pillar | How It's Used in Sabay Tayo? |
 |---|---|
-| **Encapsulation** | `RelationshipStats`, `Momentum`, `Player`, `Stranger`, `Scene`, and `Encounter` — private fields with clamped adjusters, defensive copies, and unmodifiable views |
-| **Inheritance** | Three class hierarchies: `Character` → `Player`, `Stranger`; `DialogueChoice` → `SincereChoice`, `BluntChoice`, `SarcasticChoice`, `FlirtyChoice`, `ContinueChoice`; `Outcome` → 5 ending subclasses |
-| **Polymorphism** | `EncounterView` dispatches `applyEffect()`, `getReaction()`, and `isSpokenChoice()` on `DialogueChoice`; `OutcomeClassifier` and `EndingView` dispatch `matches()` and ending media/audio hooks on `Outcome` |
-| **Abstraction** | `Character`, `DialogueChoice`, and `Outcome` define abstract contracts; concrete subclasses implement the specific rules and behaviors |
+| **Encapsulation** | `RelationshipStats`, `Momentum`, `Player`, `Stranger`, `Scene`, and `Encounter` — `private` fields (such as `values` in `RelationshipStats`) are protected from direct mutation and only modified through controlled public methods (`adjustTrust()`, `adjustAttraction()`, `adjustRespect()`, `adjustAnnoyance()`), enforced by `private int clamp(int)` (0–100), defensive copies, and unmodifiable views |
+| **Inheritance** | Three `extends` hierarchies share common fields and methods without duplication: `Character` → `Player`, `Stranger` (sharing `name` and `pronouns`); `DialogueChoice` → `SincereChoice`, `BluntChoice`, `SarcasticChoice`, `FlirtyChoice`, `ContinueChoice` (sharing `text`, `nextSceneId`, `minMomentum`, and `isUnlocked(Momentum)`); `Outcome` → `LoverOutcome`, `BestFriendOutcome`, `RivalOutcome`, `BlockedOutcome`, `AcquaintanceOutcome` |
+| **Polymorphism** | Each `DialogueChoice` subclass uses `@Override` on `applyEffect()` and `getReaction()` (and `ContinueChoice` overrides `isSpokenChoice()`), so `EncounterView` dispatches them directly through a `DialogueChoice` reference without `if-else` or `instanceof` chains; `OutcomeClassifier` and `EndingView` similarly dispatch `matches()` and ending media/audio hooks on `Outcome` |
+| **Abstraction** | `public abstract class` contracts (`Character`, `DialogueChoice`, and `Outcome`) hide implementation details behind `abstract` methods such as `matches(RelationshipStats)`, `getEndingCgPath()`, and `getEndingBgmPath()`, while `OutcomeClassifier` evaluates `Outcome` objects without knowing each ending's internal threshold rules |
 | **Custom Exceptions** | `InvalidNameException` guards player name input (including `{`/`}` token-injection checks); `SceneNotFoundException` guards scene graph navigation |
 
 ---

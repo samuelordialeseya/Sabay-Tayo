@@ -53,14 +53,16 @@ public class StageCueTest {
 
         // S03 Beat 0: Neutral silence pause ("...."); Beat 1: Sudden brake CG + SFX + jolt; Beat 2: Head thud SFX ("Aray!")
         StageCue s03b0 = StageCue.forSceneBeat("S03", 0, warmM);
-        check("S03 Beat 0 resets both sprites to neutral before brake",
+        check("S03 Beat 0 resets both sprites to neutral before brake (with earphones)",
                 s03b0.getCgPath() == null && "neutral".equals(s03b0.getMaleMood())
-                        && "neutral".equals(s03b0.getFemMood()) && !s03b0.isPlayBrakeSfx());
+                        && "neutral_earphones".equals(s03b0.getFemMood()) && !s03b0.isPlayBrakeSfx());
         StageCue s03b1 = StageCue.forSceneBeat("S03", 1, warmM);
         check("S03 Beat 1 maps to sudden brake CG", StageCue.CG_SUDDEN_BRAKE.equals(s03b1.getCgPath()));
+        check("S03 Beat 1 keeps surprised_earphones for pre-brake buildup", "surprised_earphones".equals(s03b1.getFemMood()));
         check("S03 Beat 1 triggers brake SFX and jolt", s03b1.isPlayBrakeSfx() && s03b1.getEffectType() == StageCue.EffectType.BRAKE_JOLT);
         StageCue s03b2 = StageCue.forSceneBeat("S03", 2, warmM);
-        check("S03 Beat 2 triggers head thud SFX", s03b2.isPlayHeadThudSfx() && !s03b2.isPlayBrakeSfx());
+        check("S03 Beat 2 triggers head thud SFX and wince_earphones",
+                s03b2.isPlayHeadThudSfx() && !s03b2.isPlayBrakeSfx() && "wince_earphones".equals(s03b2.getFemMood()));
 
         // S05A Beat 0: Phone notification SFX + black reset fade; S07 Beats 0-2: Conductor enters (3 sprites) -> calls stop -> leaves
         StageCue s05ab0 = StageCue.forSceneBeat("S05A", 0, warmM);
@@ -76,22 +78,22 @@ public class StageCueTest {
         check("S07 Beat 2 hides conductor when he moves down the aisle",
                 s07b2.isShowMale() && s07b2.isShowFem() && !s07b2.isShowConductor());
 
-        // S04A Beat 0: Returns to normal sprites
+        // S04A Beat 0: Returns to normal sprites (earphoned)
         StageCue s04a = StageCue.forSceneBeat("S04A", 0, warmM);
-        check("S04A returns to sprites after S03 CG", s04a.getCgPath() == null && "shy".equals(s04a.getFemMood()));
+        check("S04A returns to earphoned sprites after S03 CG", s04a.getCgPath() == null && "shy_earphones".equals(s04a.getFemMood()));
         StageCue s04a1 = StageCue.forSceneBeat("S04A", 1, warmM);
-        check("S04A beat 1 warms up to warm_smile", s04a1.getCgPath() == null && "warm_smile".equals(s04a1.getFemMood()));
+        check("S04A beat 1 warms up to warm_smile_earphones", s04a1.getCgPath() == null && "warm_smile_earphones".equals(s04a1.getFemMood()));
 
-        // S04B: Warm sarcastic path vs. Cold unamused path
+        // S04B: Warm sarcastic path vs. Cold unamused path (earphoned)
         Momentum coldM = new Momentum();
         coldM.adjust(-1);
         StageCue s04bWarm = StageCue.forSceneBeat("S04B", 0, warmM);
         StageCue s04bCold = StageCue.forSceneBeat("S04B", 0, coldM);
-        check("S04B warm path uses warm_smile and gentle nod",
-                s04bWarm.getCgPath() == null && "warm_smile".equals(s04bWarm.getFemMood())
+        check("S04B warm path uses warm_smile_earphones and gentle nod",
+                s04bWarm.getCgPath() == null && "warm_smile_earphones".equals(s04bWarm.getFemMood())
                         && s04bWarm.getEffectType() == StageCue.EffectType.GENTLE_NOD);
-        check("S04B cold path keeps annoyed mood instead of shy/apologetic",
-                s04bCold.getCgPath() == null && "annoyed".equals(s04bCold.getFemMood())
+        check("S04B cold path keeps annoyed_earphones mood instead of shy/apologetic",
+                s04bCold.getCgPath() == null && "annoyed_earphones".equals(s04bCold.getFemMood())
                         && "awkward".equals(s04bCold.getMaleMood())
                         && s04bCold.getEffectType() == StageCue.EffectType.AWKWARD_SLUMP);
 
@@ -119,32 +121,54 @@ public class StageCueTest {
 
         // Choice reaction beats
         FlirtyChoice flirty = new FlirtyChoice("[Flirty] Test", "S07", "She smiled softly.", "Okay.");
-        StageCue speakCue = StageCue.forChoiceSpeakBeat(flirty);
-        StageCue reactCue = StageCue.forChoiceReactionBeat(flirty, "She smiled softly.", warmM);
+        StageCue speakCue = StageCue.forChoiceSpeakBeat(flirty, "S06A");
+        StageCue reactCue = StageCue.forChoiceReactionBeat(flirty, "She smiled softly.", warmM, "S06A");
         check("Flirty speak beat stays in steady two-seat framing with smirk", speakCue.getCameraAngle() == StageCue.CameraAngle.TWO_SEAT && "smirk".equals(speakCue.getMaleMood()));
-        check("Flirty warm reaction focuses on stranger with kilig fluster", reactCue.getCameraAngle() == StageCue.CameraAngle.FOCUS_RIGHT && "flustered".equals(reactCue.getFemMood()) && reactCue.getEffectType() == StageCue.EffectType.KILIG_FLUSTER);
+        check("Flirty warm reaction in S06A focuses on stranger with non-earphoned kilig fluster",
+                reactCue.getCameraAngle() == StageCue.CameraAngle.FOCUS_RIGHT && "flustered".equals(reactCue.getFemMood()) && reactCue.getEffectType() == StageCue.EffectType.KILIG_FLUSTER);
 
-        // S02 traffic line uses neutral talking and sincere; narration beat drops back to neutral
+        // S02 traffic line uses neutral_talking_earphones; narration beat drops back to neutral_earphones
         SincereChoice traffic = new SincereChoice("[Sincere] \"Ang traffic ngayon, no? Mukhang matatagalan pa tayo rito.\"",
                 "S03", "\"Oo nga eh.\" She glanced at you.", "\"Oo nga eh.\"");
-        StageCue trafficSpeakCue = StageCue.forChoiceSpeakBeat(traffic);
-        StageCue trafficCue = StageCue.forChoiceReactionBeat(traffic, "\"Oo nga eh.\" She glanced at you.", warmM);
+        StageCue trafficSpeakCue = StageCue.forChoiceSpeakBeat(traffic, "S02");
+        StageCue trafficCue = StageCue.forChoiceReactionBeat(traffic, "\"Oo nga eh.\" She glanced at you.", warmM, "S02");
         check("S02 traffic speak uses sincere", "sincere".equals(trafficSpeakCue.getMaleMood()));
-        check("S02 traffic reply uses neutral_talking", "neutral_talking".equals(trafficCue.getFemMood()));
-        check("Narration beat of traffic reply uses neutral",
-                "neutral".equals(StageCue.adjustReactionBeat(trafficCue, "Narrator", true).getFemMood()));
+        check("S02 traffic reply uses neutral_talking_earphones", "neutral_talking_earphones".equals(trafficCue.getFemMood()));
+        check("Narration beat of S02 traffic reply uses neutral_earphones",
+                "neutral_earphones".equals(StageCue.adjustReactionBeat(trafficCue, "Narrator", true).getFemMood()));
+        check("S02 traffic warm reaction resolves part 1 VO",
+                "/assets/AUDIO/vo/vo_s02_stranger_sincere_warm.mp3".equals(
+                        StageCue.resolveChoiceReactionVoicePath("S02", "STANDARD", traffic, warmM, 0)));
+        check("S02 traffic warm reaction resolves part 2 VO",
+                "/assets/AUDIO/vo/vo_s02_stranger_sincere_warm_2.mp3".equals(
+                        StageCue.resolveChoiceReactionVoicePath("S02", "STANDARD", traffic, warmM, 1)));
 
-        // S03 sudden brake check-in uses concerned MC sprite + wincing_talking FEM-C sprite
-        SincereChoice brakeCheck = new SincereChoice("[Sincere] \"Okay ka lang ba? Nasaktan ka ba? Baka nahihilo ka?\"",
+        // S03 sudden brake check-in uses concerned MC sprite + wincing_talking_earphones FEM-C sprite
+        SincereChoice brakeCheck = new SincereChoice("[Sincere] \"Okay ka lang? Nasaktan ka ba? Baka nahihilo ka?\"",
                 "S04A", "\"Oo, okay lang naman.\"", "\"Oo, okay lang naman.\"");
-        StageCue brakeSpeak = StageCue.forChoiceSpeakBeat(brakeCheck);
-        StageCue brakeReact = StageCue.forChoiceReactionBeat(brakeCheck, "\"Oo, okay lang naman.\"", warmM);
+        StageCue brakeSpeak = StageCue.forChoiceSpeakBeat(brakeCheck, "S03");
+        StageCue brakeReact = StageCue.forChoiceReactionBeat(brakeCheck, "\"Oo, okay lang naman.\"", warmM, "S03");
         check("S03 brake check-in speak uses concerned MC", "concerned".equals(brakeSpeak.getMaleMood()));
-        check("S03 brake check-in reply uses concerned MC and wincing_talking FEM-C",
-                "concerned".equals(brakeReact.getMaleMood()) && "wincing_talking".equals(brakeReact.getFemMood()));
+        check("S03 brake check-in reply uses concerned MC and wincing_talking_earphones FEM-C",
+                "concerned".equals(brakeReact.getMaleMood()) && "wincing_talking_earphones".equals(brakeReact.getFemMood()));
+        check("S03 brake check-in narration drops to wince_earphones",
+                "wince_earphones".equals(StageCue.adjustReactionBeat(brakeReact, "Narrator", true).getFemMood()));
 
-        // After the flustered reaction, her spoken lines switch to flustered_laugh
-        StageCue flusteredCue = StageCue.forChoiceReactionBeat(flirty, "She smiled softly.", warmM);
+        // S05A Flirty warm keeps earphones through flustered -> flustered_laugh transition
+        StageCue s05aFlirty = StageCue.forChoiceReactionBeat(flirty, "She smiled softly.", warmM, "S05A");
+        check("S05A Flirty narration beat keeps flustered_earphones",
+                "flustered_earphones".equals(StageCue.adjustReactionBeat(s05aFlirty, "Narrator", false).getFemMood()));
+        check("S05A Flirty spoken beat switches to flustered_laugh_earphones",
+                "flustered_laugh_earphones".equals(StageCue.adjustReactionBeat(s05aFlirty, "Amara", false).getFemMood()));
+
+        // S06B Cold Lane keeps earphones while S07 drops earphones
+        StageCue s06bCold = StageCue.forSceneBeat("S06B", 2, coldM);
+        StageCue s07Cold = StageCue.forSceneBeat("S07", 0, coldM);
+        check("S06B Beat 2 keeps neutral_earphones", "neutral_earphones".equals(s06bCold.getFemMood()));
+        check("S07 Beat 0 drops earphones", "surprised".equals(s07Cold.getFemMood()));
+
+        // After the flustered reaction (non-earphoned), her spoken lines switch to flustered_laugh
+        StageCue flusteredCue = StageCue.forChoiceReactionBeat(flirty, "She smiled softly.", warmM, "S06A");
         check("Flirty narration beat keeps flustered",
                 "flustered".equals(StageCue.adjustReactionBeat(flusteredCue, "Narrator", false).getFemMood()));
         check("Flirty spoken beat switches to flustered_laugh",
@@ -160,11 +184,18 @@ public class StageCueTest {
         StageCue quietCue = StageCue.forChoiceSpeakBeat(quiet);
         check("Quiet choice switches to rainy window CG", StageCue.CG_QUIET_WINDOW.equals(quietCue.getCgPath()));
 
-        // Voiceover mapping coverage: every non-Conductor resolved path exists and every MP3 in assets/AUDIO/vo/ is reachable
+        // Voiceover mapping coverage: every resolved path exists and every MP3 in assets/AUDIO/vo/ is reachable
         Set<String> referencedVoFiles = new HashSet<>();
         Encounter voEncounter = new Encounter();
         String[] s08Variants = new String[]{"STANDARD", "LOVERS", "BLOCKED"};
         boolean allResolvedExist = true;
+
+        check("S07 conductor beat has no voiceover",
+                StageCue.resolveSceneVoicePath("S07", 1, "STANDARD") == null);
+        for (String v : s08Variants) {
+            check("S08 (" + v + ") conductor beat has no voiceover",
+                    StageCue.resolveSceneVoicePath("S08", 0, v) == null);
+        }
 
         for (String sceneId : voEncounter.getScenes().keySet()) {
             if ("S08".equals(sceneId)) {
@@ -175,11 +206,9 @@ public class StageCueTest {
                 String path = StageCue.resolveSceneVoicePath(sceneId, i, "STANDARD");
                 if (path != null) {
                     String fname = path.substring(path.lastIndexOf('/') + 1);
-                    if (!fname.contains("conductor")) {
-                        referencedVoFiles.add(fname);
-                        if (StageCue.class.getResource(path) == null) {
-                            allResolvedExist = false;
-                        }
+                    referencedVoFiles.add(fname);
+                    if (StageCue.class.getResource(path) == null) {
+                        allResolvedExist = false;
                     }
                 }
             }
@@ -194,12 +223,14 @@ public class StageCueTest {
                     referencedVoFiles.add(speakPath.substring(speakPath.lastIndexOf('/') + 1));
                 }
                 for (Momentum testM : new Momentum[]{warmM, coldM}) {
-                    String reactPath = StageCue.resolveChoiceReactionVoicePath(sceneId, "STANDARD", ch, testM);
-                    if (reactPath != null) {
-                        if (StageCue.class.getResource(reactPath) == null) {
-                            allResolvedExist = false;
+                    for (int part = 0; part < 2; part++) {
+                        String reactPath = StageCue.resolveChoiceReactionVoicePath(sceneId, "STANDARD", ch, testM, part);
+                        if (reactPath != null) {
+                            if (StageCue.class.getResource(reactPath) == null) {
+                                allResolvedExist = false;
+                            }
+                            referencedVoFiles.add(reactPath.substring(reactPath.lastIndexOf('/') + 1));
                         }
-                        referencedVoFiles.add(reactPath.substring(reactPath.lastIndexOf('/') + 1));
                     }
                 }
             }
@@ -222,11 +253,9 @@ public class StageCueTest {
                 String path = StageCue.resolveSceneVoicePath("S08", i, variant);
                 if (path != null) {
                     String fname = path.substring(path.lastIndexOf('/') + 1);
-                    if (!fname.contains("conductor")) {
-                        referencedVoFiles.add(fname);
-                        if (StageCue.class.getResource(path) == null) {
-                            allResolvedExist = false;
-                        }
+                    referencedVoFiles.add(fname);
+                    if (StageCue.class.getResource(path) == null) {
+                        allResolvedExist = false;
                     }
                 }
             }
@@ -256,7 +285,7 @@ public class StageCueTest {
 
         File voFolder = new File("src/main/resources/assets/AUDIO/vo");
         File[] diskFiles = voFolder.listFiles((dir, name) -> name.endsWith(".mp3"));
-        boolean allDiskReferenced = diskFiles != null && diskFiles.length == 89;
+        boolean allDiskReferenced = diskFiles != null && diskFiles.length == 90;
         if (diskFiles != null) {
             for (File f : diskFiles) {
                 if (!referencedVoFiles.contains(f.getName())) {
@@ -265,7 +294,7 @@ public class StageCueTest {
                 }
             }
         }
-        check("All 89 VO MP3 files in assets/AUDIO/vo are reachable by StageCue", allDiskReferenced);
+        check("All 90 VO MP3 files in assets/AUDIO/vo are reachable by StageCue", allDiskReferenced);
 
         System.out.println("\n===== STAGE CUE TEST SUMMARY =====");
         System.out.println("Passed: " + passed + " | Failed: " + failed);

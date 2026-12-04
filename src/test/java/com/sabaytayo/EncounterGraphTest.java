@@ -1,6 +1,8 @@
 package com.sabaytayo;
 
+import java.util.HashMap;
 import java.util.List;
+import java.util.Map;
 
 // Tests Encounter scene graph integrity, SceneNotFoundException, Momentum gating, and token formatting.
 public class EncounterGraphTest {
@@ -112,10 +114,67 @@ public class EncounterGraphTest {
         check("STANDARD S08 unlocks all 4 choices (including IG) at Momentum +2",
                 encounter.getScene("S08").getAvailableChoices(highM).size() == 4);
 
+        // Exhaustive playthrough simulation across every valid path to verify 0 narrative/ending mismatches
+        Map<String, Integer> endingCounts = new HashMap<>();
+        int[] mismatchCount = { 0 };
+        simulateAllPaths("S02", new RelationshipStats(), new Momentum(), new OutcomeClassifier(), endingCounts, mismatchCount);
+        check("Exhaustive path simulation reaches all 5 endings", endingCounts.size() == 5);
+        check("Exhaustive path simulation has 0 S08-vs-Ending narrative mismatches", mismatchCount[0] == 0);
+
         System.out.println("\n===== ENCOUNTER GRAPH TEST SUMMARY =====");
         System.out.println("Passed: " + passed + " | Failed: " + failed);
         if (failed > 0) {
             throw new AssertionError("EncounterGraphTest had " + failed + " failure(s).");
+        }
+    }
+
+    private static void simulateAllPaths(String sceneId, RelationshipStats stats, Momentum momentum,
+                                         OutcomeClassifier classifier, Map<String, Integer> endingCounts,
+                                         int[] mismatchCount) throws SceneNotFoundException {
+        Encounter sim = new Encounter();
+        if ("S08".equals(sceneId)) {
+            sim.prepareFinalScene(stats);
+        }
+        Scene scene = sim.getScene(sceneId);
+        String variant = sim.getS08Variant();
+
+        for (DialogueChoice choice : scene.getAvailableChoices(momentum)) {
+            RelationshipStats nextStats = new RelationshipStats();
+            nextStats.restore(stats.snapshot());
+            nextStats.setExchangedInstagram(stats.hasExchangedInstagram());
+            nextStats.setRodeToLucena(stats.hasRiddenToLucena());
+            nextStats.setStrangerWalkedOut(stats.hasStrangerWalkedOut());
+
+            Momentum nextMomentum = new Momentum();
+            nextMomentum.setValue(momentum.getValue());
+
+            choice.applyEffect(nextStats, nextMomentum);
+            String nextId = choice.getNextSceneId();
+
+            if ("ENDING".equals(nextId)) {
+                Outcome outcome = classifier.classify(nextStats);
+                String key = outcome.getClass().getSimpleName();
+                endingCounts.put(key, endingCounts.getOrDefault(key, 0) + 1);
+
+                boolean askedIg = "STANDARD".equals(variant) && choice.getText().contains("IG mo");
+                boolean rodeLucena = "LOVERS".equals(variant) && choice.getText().contains("Sabay tayo?");
+                boolean walkedOut = "BLOCKED".equals(variant);
+
+                if ((outcome instanceof BestFriendOutcome) != askedIg) {
+                    mismatchCount[0]++;
+                }
+                if ((outcome instanceof LoverOutcome) != rodeLucena) {
+                    mismatchCount[0]++;
+                }
+                if ((outcome instanceof BlockedOutcome) != walkedOut) {
+                    mismatchCount[0]++;
+                }
+            } else {
+                if ("S04_DONE".equals(nextId) || "S05_DONE".equals(nextId)) {
+                    nextId = sim.getMomentumBranch(nextMomentum);
+                }
+                simulateAllPaths(nextId, nextStats, nextMomentum, classifier, endingCounts, mismatchCount);
+            }
         }
     }
 }

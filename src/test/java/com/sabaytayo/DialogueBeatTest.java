@@ -34,11 +34,14 @@ public class DialogueBeatTest {
         check("Player beat speaker is Sam", "Sam".equals(b2.getSpeaker()));
         check("Player beat text strips You: prefix", "\"Excuse me, may nakaupo ba rito?\"".equals(b2.getText()));
 
-        // 3. Stranger beat
+        // 3. Stranger beat (hidden as "Stranger" before introduction, then reveals "Amara")
         String strangerLine = "Stranger: Aray! Grabe naman 'yon!";
-        DialogueBeat b3 = DialogueBeat.fromLine(strangerLine, player, stranger);
-        check("Stranger beat speaker is Amara", "Amara".equals(b3.getSpeaker()));
-        check("Stranger beat text strips Stranger: prefix", "Aray! Grabe naman 'yon!".equals(b3.getText()));
+        DialogueBeat b3BeforeIntro = DialogueBeat.fromLine(strangerLine, player, stranger);
+        check("Stranger beat speaker is Stranger before intro", "Stranger".equals(b3BeforeIntro.getSpeaker()));
+        check("Stranger beat text strips Stranger: prefix", "Aray! Grabe naman 'yon!".equals(b3BeforeIntro.getText()));
+        stranger.setNameKnown(true);
+        DialogueBeat b3AfterIntro = DialogueBeat.fromLine(strangerLine, player, stranger);
+        check("Stranger beat speaker reveals Amara after intro", "Amara".equals(b3AfterIntro.getSpeaker()));
 
         // 3b. Conductor beat
         String conductorLine = "Conductor: San Juan!";

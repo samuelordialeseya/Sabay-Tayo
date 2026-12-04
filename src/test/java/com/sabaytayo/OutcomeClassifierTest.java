@@ -27,10 +27,13 @@ public class OutcomeClassifierTest {
         check("Default stats -> AcquaintanceOutcome",
                 classifier.classify(defaultStats) instanceof AcquaintanceOutcome);
 
-        // 2. Blocked ending (Annoyance >= 34)
+        // 2. Blocked ending (Annoyance >= 32 + stranger walked out in S08)
         RelationshipStats blockedStats = new RelationshipStats();
-        blockedStats.adjustAnnoyance(24); // 10 + 24 = 34
-        check("Annoyance 34 -> BlockedOutcome",
+        blockedStats.adjustAnnoyance(22); // 10 + 22 = 32
+        check("Annoyance 32 without strangerWalkedOut -> NOT BlockedOutcome",
+                !(classifier.classify(blockedStats) instanceof BlockedOutcome));
+        blockedStats.setStrangerWalkedOut(true);
+        check("Annoyance 32 + strangerWalkedOut -> BlockedOutcome",
                 classifier.classify(blockedStats) instanceof BlockedOutcome);
 
         // 3. Priority check: Blocked beats Rival even if Respect >= 50 and Trust < 50
@@ -38,19 +41,26 @@ public class OutcomeClassifierTest {
         check("Blocked takes priority over Rival",
                 classifier.classify(blockedStats) instanceof BlockedOutcome);
 
-        // 4. Lover ending (Trust >= 58, Attraction >= 40, Annoyance < 24)
+        // 4. Lover ending (Trust >= 58, Attraction >= 40, Annoyance < 24 + rodeToLucena)
         RelationshipStats loverStats = new RelationshipStats();
         loverStats.adjustTrust(20);      // 60
         loverStats.adjustAttraction(15); // 45
-        loverStats.adjustRespect(15);    // 55 (also qualifies for BestFriend, Lover must win)
-        check("Lover takes priority over BestFriend",
+        loverStats.adjustRespect(15);    // 55
+        check("High Trust + Attraction without rodeToLucena -> AcquaintanceOutcome (not Lover)",
+                classifier.classify(loverStats) instanceof AcquaintanceOutcome);
+        loverStats.setExchangedInstagram(true);
+        loverStats.setRodeToLucena(true);
+        check("Lover takes priority over BestFriend when both flags/thresholds met",
                 classifier.classify(loverStats) instanceof LoverOutcome);
 
-        // 5. Best Friend ending (Trust >= 60, Respect >= 50, Annoyance < 24, Attraction < 40)
+        // 5. Best Friend ending (Trust >= 60, Respect >= 48, Annoyance < 24 + exchangedInstagram)
         RelationshipStats friendStats = new RelationshipStats();
         friendStats.adjustTrust(20);   // 60
-        friendStats.adjustRespect(10); // 50
-        check("Trust 60 + Respect 50 -> BestFriendOutcome",
+        friendStats.adjustRespect(8);  // 48
+        check("Trust 60 + Respect 48 without exchangedInstagram -> AcquaintanceOutcome (not BestFriend)",
+                classifier.classify(friendStats) instanceof AcquaintanceOutcome);
+        friendStats.setExchangedInstagram(true);
+        check("Trust 60 + Respect 48 + exchangedInstagram -> BestFriendOutcome",
                 classifier.classify(friendStats) instanceof BestFriendOutcome);
 
         // 6. Rival ending (Respect >= 50, Annoyance >= 22, Trust < 50)
@@ -85,6 +95,8 @@ public class OutcomeClassifierTest {
                 OutcomeClassifierTest.class.getResource(GameApplication.BGM_SUDDEN_BRAKE_PATH) != null);
         check("BlockedOutcome uses cold BGM tone", new BlockedOutcome().isColdTone());
         check("LoverOutcome plays reveal chime", new LoverOutcome().playsChimeOnReveal());
+        check("LoverOutcome uses 2500ms BGM fade-in", new LoverOutcome().getEndingBgmFadeInMs() == 2500);
+        check("Default outcomes use 0ms BGM fade-in", new AcquaintanceOutcome().getEndingBgmFadeInMs() == 0);
 
         // 8. Null guard
         boolean threwNull = false;

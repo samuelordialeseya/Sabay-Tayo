@@ -53,6 +53,13 @@ public class RelationshipStatsTest {
                 stats.getTrust() == snap[0] && stats.getAttraction() == snap[1]
                         && stats.getRespect() == snap[2] && stats.getAnnoyance() == snap[3]);
 
+        stats.setExchangedInstagram(true);
+        stats.setRodeToLucena(true);
+        stats.setStrangerWalkedOut(true);
+        stats.resetEndingFlags();
+        check("resetEndingFlags() clears all S08 milestone flags",
+                !stats.hasExchangedInstagram() && !stats.hasRiddenToLucena() && !stats.hasStrangerWalkedOut());
+
         Momentum m = new Momentum();
         m.setValue(99);
         check("Momentum.setValue clamps upper bound to +5", m.getValue() == 5);
