@@ -36,7 +36,7 @@
 | 🌿 | **Branching Graph** | 12 scenes — Two-Lane Dialogue Graph with Warm & Cold routes |
 | 💬 | **Dialogue Styles** | Sincere · Blunt · Sarcastic · Flirty · Continue |
 | 📊 | **Relationship Stats** | Trust · Attraction · Respect · Annoyance · Momentum |
-| 🎬 | **Event CGs** | 10 hand-drawn event CGs + per-beat character expressions |
+| 🎬 | **Event CGs** | 8 event CGs + 5 ending CGs + per-beat character expressions |
 | 🎵 | **Full Score** | Per-ending BGM · rain-bus ambient loop · voice acting (VO) |
 | 🏆 | **Five Endings** | Lovers · Best Friends · Rivals · Blocked · Acquaintances |
 
@@ -107,11 +107,11 @@ flowchart TD
 
 | OOP Pillar | How It's Used in Sabay Tayo? |
 |---|---|
-| **Encapsulation** | `RelationshipStats`, `Player`, `Stranger` — private fields with controlled getters/setters |
-| **Inheritance** | `DialogueChoice` is the parent; `SincereChoice`, `BluntChoice`, `SarcasticChoice`, `FlirtyChoice`, `ContinueChoice` all extend it |
-| **Polymorphism** | `OutcomeClassifier` picks the right `Outcome` subclass at runtime — same method call, five different results |
-| **Abstraction** | `DialogueChoice` and `Outcome` are abstract contracts; concrete subclasses handle the specifics |
-| **Custom Exceptions** | `InvalidNameException` guards name input; `SceneNotFoundException` guards scene navigation |
+| **Encapsulation** | `RelationshipStats`, `Momentum`, `Player`, `Stranger`, `Scene`, and `Encounter` — private fields with clamped adjusters, defensive copies, and unmodifiable views |
+| **Inheritance** | Three class hierarchies: `Character` → `Player`, `Stranger`; `DialogueChoice` → `SincereChoice`, `BluntChoice`, `SarcasticChoice`, `FlirtyChoice`, `ContinueChoice`; `Outcome` → 5 ending subclasses |
+| **Polymorphism** | `EncounterView` dispatches `applyEffect()`, `getReaction()`, and `isSpokenChoice()` on `DialogueChoice`; `OutcomeClassifier` and `EndingView` dispatch `matches()` and ending media/audio hooks on `Outcome` |
+| **Abstraction** | `Character`, `DialogueChoice`, and `Outcome` define abstract contracts; concrete subclasses implement the specific rules and behaviors |
+| **Custom Exceptions** | `InvalidNameException` guards player name input (including `{`/`}` token-injection checks); `SceneNotFoundException` guards scene graph navigation |
 
 ---
 
@@ -119,31 +119,64 @@ flowchart TD
 
 ```mermaid
 classDiagram
-    class Player {
+    class Pronouns {
+        <<enumeration>>
+        HE_HIM
+        SHE_HER
+        THEY_THEM
+    }
+
+    class Character {
+        <<abstract>>
         -String name
         -Pronouns pronouns
         +getName() String
         +getPronouns() Pronouns
+    }
+    class Player {
+        +validateName(String) String
     }
     class Stranger {
-        -String name
-        -Pronouns pronouns
-        +getName() String
-        +getPronouns() Pronouns
+        -boolean nameKnown
+        +isNameKnown() boolean
+        +setNameKnown(boolean) void
+        +getDisplayName() String
     }
+    Character <|-- Player
+    Character <|-- Stranger
+    Character --> Pronouns
+
     class RelationshipStats {
-        -int trust
-        -int attraction
-        -int respect
-        -int annoyance
-        -int momentum
-        +adjust(stat, delta) void
-        +get(stat) int
+        -int[] values
+        -boolean exchangedInstagram
+        -boolean rodeToLucena
+        -boolean strangerWalkedOut
+        +adjustTrust(int) void
+        +adjustAttraction(int) void
+        +adjustRespect(int) void
+        +adjustAnnoyance(int) void
+        +get(int) int
+        +snapshot() int[]
+        +restore(int[]) void
     }
+    class Momentum {
+        -int value
+        +adjust(int) void
+        +getValue() int
+        +getMultiplier() double
+        +scaleGain(int) int
+    }
+
     class DialogueChoice {
         <<abstract>>
-        +apply(RelationshipStats) void
-        +getLabel() String
+        -String text
+        -String nextSceneId
+        -String tone
+        -int minMomentum
+        +isUnlocked(Momentum) boolean
+        +isSpokenChoice() boolean
+        +applyEffect(RelationshipStats, Momentum)* void
+        +getReaction(Momentum)* String
     }
     DialogueChoice <|-- SincereChoice
     DialogueChoice <|-- BluntChoice
@@ -153,9 +186,16 @@ classDiagram
 
     class Outcome {
         <<abstract>>
-        +getTitle() String
-        +getBadge() String
-        +getDescription() String
+        -String title
+        -String description
+        -String ruleSummary
+        +matches(RelationshipStats)* boolean
+        +getEndingCgPath()* String
+        +getBadgePath()* String
+        +getEndingBgmPath()* String
+        +getEndingBgmFadeInMs() int
+        +isColdTone() boolean
+        +playsChimeOnReveal() boolean
     }
     Outcome <|-- LoverOutcome
     Outcome <|-- BestFriendOutcome
@@ -164,33 +204,33 @@ classDiagram
     Outcome <|-- AcquaintanceOutcome
 
     class OutcomeClassifier {
+        -List~Outcome~ outcomes
         +classify(RelationshipStats) Outcome
     }
     class Scene {
-        -String id
-        -List~DialogueBeat~ beats
-        +getBeats() List~DialogueBeat~
-        +getId() String
+        -String sceneId
+        -List~String~ dialogueLines
+        -List~DialogueChoice~ choices
+        +getDialogueLines() List~String~
+        +getChoices() List~DialogueChoice~
+        +getAvailableChoices(Momentum) List~DialogueChoice~
     }
     class Encounter {
-        -Map~String_Scene~ graph
-        +getScene(id) Scene
-    }
-    class DialogueBeat {
-        -String speaker
-        -String text
-        -List~DialogueChoice~ choices
-        +getChoices() List~DialogueChoice~
+        -HashMap~String, Scene~ scenes
+        -String currentSceneId
+        -String s08Variant
+        +getScene(String) Scene
+        +advanceTo(String) void
+        +getMomentumBranch(Momentum) String
+        +prepareFinalScene(RelationshipStats) void
     }
 
     Encounter --> Scene
-    Scene --> DialogueBeat
-    DialogueBeat --> DialogueChoice
+    Scene --> DialogueChoice
     DialogueChoice --> RelationshipStats
+    DialogueChoice --> Momentum
     OutcomeClassifier --> RelationshipStats
     OutcomeClassifier --> Outcome
-    Player --> RelationshipStats
-    Stranger --> RelationshipStats
 ```
 
 ---
@@ -203,22 +243,32 @@ SabayTayoFX/
 │   ├── main/
 │   │   ├── java/com/sabaytayo/        ← All Java source (models, views, game logic)
 │   │   └── resources/assets/
-│   │       ├── AUDIO/                 ← BGM tracks, SFX, voice acting (100+ VO clips)
+│   │       ├── AUDIO/                 ← BGM tracks, SFX, voice acting (90 VO clips)
 │   │       ├── BACKGROUNDS/           ← Bus interior + rainy night backgrounds
-│   │       ├── CG/                    ← 10 event CGs + 5 ending CGs
+│   │       ├── CG/                    ← 8 event CGs + 5 ending CGs
 │   │       ├── CONDUCTOR/             ← Conductor cameo sprite
-│   │       ├── FEM-C/                 ← Stranger's expression sprites (20+ poses)
-│   │       ├── MC/                    ← Player's expression sprites (10+ poses)
+│   │       ├── FEM-C/                 ← Stranger's expression sprites (25 poses)
+│   │       ├── MC/                    ← Player's expression sprites (10 poses)
 │   │       └── ui/endings/            ← 5 ending badge cards
-│   └── test/java/com/sabaytayo/      ← 7 JUnit test classes
+│   └── test/java/com/sabaytayo/      ← 7 automated Java test suites (186+ checks)
 └── pom.xml                            ← Maven build configuration
 ```
 
 ---
 
-## 🚀 How to Run
+## 🚀 Play Now & How to Run
 
-### Requirements
+### 📱 Play Instantly on Mobile or Browser (PWA)
+Play **Sabay Tayo?** directly on your phone (iOS Safari / Android Chrome) or desktop browser — no installation required:
+- **Live Web / Mobile PWA:** [https://sabay-tayo-game.web.app](https://sabay-tayo-game.web.app)
+- *Tip:* Tap **"Add to Home Screen"** (iOS) or **"Install App"** (Android/Desktop) to launch it full-screen like a native app.
+
+### 🪟 Play on Windows PC (`.exe` — No Java Required)
+1. Go to the **[GitHub Releases](https://github.com/samuelordialeseya/Sabay-Tayo/releases)** page.
+2. Download `SabayTayo-Windows-Portable.zip` (or the `.exe` installer).
+3. Extract and double-click **`SabayTayo.exe`** to play immediately — Java 21 & JavaFX are bundled inside.
+
+### 💻 Run From Source (Developers / Grading)
 - **Java 21** (JDK 21)
 - **Maven 3.x** *(or VS Code / IntelliJ IDEA with Java + Maven extensions)*
 
@@ -290,8 +340,10 @@ mvn javafx:run
 
 ## 🙏 Acknowledgments
 
+- **Course Instructor — Ma'am Fatima Marie Agdon**
+  - *Thank you, Ma'am Fatima Marie Agdon, for your guidance, patience, and support throughout our Object-Oriented Programming course. Everything we learned in your class — from encapsulation and inheritance to polymorphism and clean system design — made building* **Sabay Tayo?** *possible.*
 - **Music** — Kevin MacLeod ([incompetech.com](https://incompetech.com)), licensed under [Creative Commons: By Attribution 4.0](http://creativecommons.org/licenses/by/4.0/)
-  - *Evening Fall – Piano*, *I Can Feel it Coming*, *Clear Air*, *Montauk Point*, *Past Sadness*, *Loopster*, *Immersed*
+  - *Evening Fall – Piano*, *I Can Feel it Coming*, *Clear Air*, *Montauk Point*, *Past Sadness*, *Loopster*, *Immersed*, *Somewhere Sunny*
 - **Additional Tracks** — [*Closer*](https://www.youtube.com/watch?v=IdZEv52a1ig) by GEHLEE (Universal Records Philippines) & [*Closer (Acoustic)*](https://www.youtube.com/watch?v=cB_mzZaa9Io) (GEHLEE — Acoustic Karaoke)
 - **Framework** — [OpenJFX / JavaFX 21](https://openjfx.io)
 - **Build Tool** — [Apache Maven](https://maven.apache.org)
