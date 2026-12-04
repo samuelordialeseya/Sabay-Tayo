@@ -195,20 +195,53 @@ public class StageCue {
                 maleMood, newFemMood, showMale, showFem, EffectType.NONE, false, false, false, showConductor);
     }
 
+    // Returns true for scenes where the stranger still has her earphones on.
+    public static boolean isEarphoneScene(String sceneId) {
+        if (sceneId == null) {
+            return false;
+        }
+        switch (sceneId) {
+            case "S01":
+            case "S02":
+            case "S03":
+            case "S04A":
+            case "S04B":
+            case "S04C":
+            case "S05A":
+            case "S05B":
+            case "S06B":
+                return true;
+            default:
+                return false;
+        }
+    }
+
+    private StageCue withEarphonesForScene(String sceneId) {
+        if (!isEarphoneScene(sceneId) || femMood == null
+                || "phone_looking".equals(femMood) || femMood.endsWith("_earphones")) {
+            return this;
+        }
+        return new StageCue(cgPath, useWideBackground, cameraAngle,
+                maleMood, femMood + "_earphones", showMale, showFem, effectType, playBrakeSfx,
+                playHeadThudSfx, playPhoneNotificationSfx, showConductor, fadeResetTransition);
+    }
+
     // Adjusts the stranger's sprite for the follow-up beats of a choice reaction.
     // - After a flustered reaction, once she starts talking she switches to flustered_laugh.
     // - The traffic line uses neutral_talking while she speaks and plain neutral on narration.
     public static StageCue adjustReactionBeat(StageCue cue, String speaker, boolean strangerHasSpoken) {
         boolean isNarrator = "Narrator".equals(speaker);
         String mood = cue.getFemMood();
-        if ("flustered".equals(mood) && (strangerHasSpoken || !isNarrator)) {
-            return cue.withFemMood("flustered_laugh");
+        String suffix = (mood != null && mood.endsWith("_earphones")) ? "_earphones" : "";
+        String baseMood = suffix.isEmpty() ? mood : mood.substring(0, mood.length() - suffix.length());
+        if ("flustered".equals(baseMood) && (strangerHasSpoken || !isNarrator)) {
+            return cue.withFemMood("flustered_laugh" + suffix);
         }
-        if ("neutral_talking".equals(mood) && isNarrator) {
-            return cue.withFemMood("neutral");
+        if ("neutral_talking".equals(baseMood) && isNarrator) {
+            return cue.withFemMood("neutral" + suffix);
         }
-        if ("wincing_talking".equals(mood) && isNarrator) {
-            return cue.withFemMood("wince");
+        if ("wincing_talking".equals(baseMood) && isNarrator) {
+            return cue.withFemMood("wince" + suffix);
         }
         return cue;
     }
@@ -220,6 +253,10 @@ public class StageCue {
 
     // Returns the visual stage direction for a specific scene, dialogue beat index, and S08 branch.
     public static StageCue forSceneBeat(String sceneId, int beatIndex, Momentum momentum, String s08Variant) {
+        return buildSceneBeatCue(sceneId, beatIndex, momentum, s08Variant).withEarphonesForScene(sceneId);
+    }
+
+    private static StageCue buildSceneBeatCue(String sceneId, int beatIndex, Momentum momentum, String s08Variant) {
         int m = (momentum != null) ? momentum.getValue() : 0;
 
         switch (sceneId) {
@@ -400,6 +437,11 @@ public class StageCue {
 
     // Returns stage direction for Beat 0 of a player choice (steady two-shot when speaking, or rainy window on Quiet).
     public static StageCue forChoiceSpeakBeat(DialogueChoice choice) {
+        return forChoiceSpeakBeat(choice, null);
+    }
+
+    // Scene-aware version of forChoiceSpeakBeat so earphoned scenes preserve earphones on Quiet fallbacks.
+    public static StageCue forChoiceSpeakBeat(DialogueChoice choice, String sceneId) {
         String tone = (choice != null && choice.getTone() != null) ? choice.getTone() : "";
         switch (tone) {
             case "Flirty":
@@ -408,7 +450,7 @@ public class StageCue {
                         "smirk", null, true, true, EffectType.NONE, false);
             case "Sincere":
                 String speakMood = (choice != null && choice.getText() != null
-                        && choice.getText().contains("Okay ka lang ba"))
+                        && choice.getText().contains("Okay ka lang"))
                         ? "concerned"
                         : "sincere";
                 return new StageCue(null, false, CameraAngle.TWO_SEAT,
@@ -419,12 +461,23 @@ public class StageCue {
             default:
                 // Quiet / ContinueChoice switches briefly to the rainy window angle
                 return new StageCue(CG_QUIET_WINDOW, false, CameraAngle.WINDOW_PAN,
-                        "deadpan", "neutral", true, true, EffectType.QUIET_LOOK_AWAY, false);
+                        "deadpan", "neutral", true, true, EffectType.QUIET_LOOK_AWAY, false)
+                        .withEarphonesForScene(sceneId);
         }
     }
 
     // Returns stage direction for Beat 1 of a choice (zooms in only on genuine emotional/warm reactions).
     public static StageCue forChoiceReactionBeat(DialogueChoice choice, String reaction, Momentum momentum) {
+        return forChoiceReactionBeat(choice, reaction, momentum, null);
+    }
+
+    // Scene-aware version of forChoiceReactionBeat so earphoned scenes select earphoned stranger sprites.
+    public static StageCue forChoiceReactionBeat(DialogueChoice choice, String reaction,
+                                                   Momentum momentum, String sceneId) {
+        return buildChoiceReactionCue(choice, reaction, momentum).withEarphonesForScene(sceneId);
+    }
+
+    private static StageCue buildChoiceReactionCue(DialogueChoice choice, String reaction, Momentum momentum) {
         boolean isWarm = momentum != null && momentum.getValue() >= 0;
         boolean isHighMomentum = momentum != null && momentum.getValue() >= 2;
         String lower = (reaction != null) ? reaction.toLowerCase() : "";
@@ -433,7 +486,7 @@ public class StageCue {
         switch (tone) {
             case "Flirty":
                 if (isHighMomentum || lower.contains("nagulat") || lower.contains("smile")
-                        || lower.contains("sure") || lower.contains("ohh") || lower.contains("sabay tayo")) {
+                        || lower.contains("sure") || lower.contains("uhmm") || lower.contains("sabay tayo")) {
                     boolean numberShared = lower.contains("sure") || lower.contains("okay lang")
                             || lower.contains("sabay tayo");
                     return new StageCue(null, false, CameraAngle.FOCUS_RIGHT,
@@ -450,7 +503,7 @@ public class StageCue {
                             "sincere", "neutral_talking", true, true, EffectType.GENTLE_NOD, false);
                 }
                 // S03 post-brake check-in: MC looks concerned while she talks still wincing from the head bump
-                if (choice != null && choice.getText() != null && choice.getText().contains("Okay ka lang ba")) {
+                if (choice != null && choice.getText() != null && choice.getText().contains("Okay ka lang")) {
                     return new StageCue(null, false, CameraAngle.TWO_SEAT,
                             "concerned", "wincing_talking", true, true, EffectType.GENTLE_NOD, false);
                 }
@@ -514,22 +567,21 @@ public class StageCue {
                 if (beatIndex == 2) return VO_DIR + "vo_s06b_stranger_01.mp3";
                 return null;
             case "S07":
-                return (beatIndex == 1) ? VO_DIR + "vo_s07_conductor_01.mp3" : null;
+                // Conductor lines are unvoiced
+                return null;
             case "S08":
                 String variant = (s08Variant != null) ? s08Variant : "STANDARD";
                 if ("LOVERS".equals(variant)) {
-                    if (beatIndex == 0) return VO_DIR + "vo_s08_conductor_01.mp3";
                     if (beatIndex == 1) return VO_DIR + "vo_s08a_mc_01.mp3";
                     if (beatIndex == 2) return VO_DIR + "vo_s08a_stranger_01.mp3";
                     if (beatIndex == 3) return VO_DIR + "vo_s08a_mc_02.mp3";
                     return null;
                 }
                 if ("BLOCKED".equals(variant)) {
-                    if (beatIndex == 0) return VO_DIR + "vo_s08_conductor_01.mp3";
                     if (beatIndex == 2) return VO_DIR + "vo_s08b_stranger_01.mp3";
                     return null;
                 }
-                return (beatIndex == 0) ? VO_DIR + "vo_s08_conductor_01.mp3" : null;
+                return null;
             default:
                 return null;
         }
@@ -547,25 +599,35 @@ public class StageCue {
     }
 
     // Resolves the Stranger's reaction voiceover MP3 path (warm/cold or shared single-take fallback).
-    // Note: vo_s07_stranger_sarcastic_warm.mp3 currently holds an "Ikaw rin. Ingat." take and can be swapped directly.
     public static String resolveChoiceReactionVoicePath(String sceneId, String s08Variant,
                                                         DialogueChoice choice, Momentum momentum) {
+        return resolveChoiceReactionVoicePath(sceneId, s08Variant, choice, momentum, 0);
+    }
+
+    // Resolves the Stranger's reaction voiceover MP3 path for a specific spoken beat index (0 = first, 1 = _2, etc.).
+    public static String resolveChoiceReactionVoicePath(String sceneId, String s08Variant,
+                                                        DialogueChoice choice, Momentum momentum,
+                                                        int spokenPartIndex) {
         if (sceneId == null || choice == null || !choice.isSpokenChoice() || choice.getTone() == null) {
             return null;
         }
         if ("S08".equals(sceneId) && "LOVERS".equals(s08Variant)) {
+            if (spokenPartIndex > 0) {
+                return null;
+            }
             String loversPath = VO_DIR + "vo_s08a_stranger_02.mp3";
             return (StageCue.class.getResource(loversPath) != null) ? loversPath : null;
         }
         String sceneKey = resolveVoSceneKey(sceneId, s08Variant);
         String toneKey = choice.getTone().toLowerCase();
         String warmth = (momentum != null && momentum.getValue() >= 0) ? "warm" : "cold";
+        String partSuffix = (spokenPartIndex > 0) ? "_" + (spokenPartIndex + 1) : "";
 
-        String specific = VO_DIR + "vo_" + sceneKey + "_stranger_" + toneKey + "_" + warmth + ".mp3";
+        String specific = VO_DIR + "vo_" + sceneKey + "_stranger_" + toneKey + "_" + warmth + partSuffix + ".mp3";
         if (StageCue.class.getResource(specific) != null) {
             return specific;
         }
-        String shared = VO_DIR + "vo_" + sceneKey + "_stranger_" + toneKey + ".mp3";
+        String shared = VO_DIR + "vo_" + sceneKey + "_stranger_" + toneKey + partSuffix + ".mp3";
         if (StageCue.class.getResource(shared) != null) {
             return shared;
         }

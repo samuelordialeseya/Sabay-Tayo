@@ -589,3 +589,16 @@
     -fx-border-insets: 0;
     -fx-text-fill: #fff4e8;
 }
+
+/* 8. BLACK FADE / LOADING TRANSITION OVERLAY */
+.loading-overlay {
+    -fx-background-color: #000000;
+}
+
+.loading-label {
+    -fx-font-family: "Trebuchet MS", "Segoe UI", sans-serif;
+    -fx-font-size: 16px;
+    -fx-font-weight: bold;
+    -fx-letter-spacing: 2px;
+    -fx-text-fill: rgba(249, 222, 198, 0.88);
+}

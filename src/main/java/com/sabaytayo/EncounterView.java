@@ -65,8 +65,6 @@ public class EncounterView extends StackPane {
     private final ImageView bgView;
     private final ImageView cgCrossfadeView;
     private final ImageView cgView;
-    private final Region headlightBeamOverlay;
-    private final Region headlightWashOverlay;
     private final StackPane cgPlaceholderOverlay;
     private final Label cgPlaceholderTagLabel;
     private final Label cgPlaceholderFileLabel;
@@ -78,7 +76,6 @@ public class EncounterView extends StackPane {
     private final ImageView conductorSpriteView;
     private final ImageView maleSpriteView;
     private final ImageView femSpriteView;
-    private final BusAtmosphereLayer atmosphereLayer;
     private final Region bgVignetteOverlay;
     private final Region flashOverlay;
     private final Region bgFadeOverlay;
@@ -93,7 +90,6 @@ public class EncounterView extends StackPane {
 
     // Background & sprite lighting effects
     private final ColorAdjust bgCloseUpTone = new ColorAdjust();
-    private final ColorAdjust cgTone = new ColorAdjust();
     private final ColorAdjust conductorTone = new ColorAdjust();
     private final ColorAdjust maleTone = new ColorAdjust();
     private final ColorAdjust femTone = new ColorAdjust();
@@ -114,6 +110,7 @@ public class EncounterView extends StackPane {
     private final Button backBtn;
     private final Button autoBtn;
     private final Button musicBtn;
+    private final Button homeBtn;
 
     // Timelines & VN playback states
     private final Typewriter typewriter;
@@ -125,11 +122,14 @@ public class EncounterView extends StackPane {
     private Timeline maleIdleTimeline;
     private Timeline femIdleTimeline;
     private Timeline bgFadeTimeline;
-    private Timeline busHeadlightTimeline;
+    private Timeline cgCrossfadeTimeline;
     private Timeline suddenBrakeTimeline;
+    private Timeline impactFlashTimeline;
+    private Timeline brakeJoltTimeline;
     private Timeline endingFadeTimeline;
     private Timeline nextPulseTimeline;
     private PauseTransition autoAdvanceTimer;
+    private PauseTransition secondThudTimer;
     private Runnable pendingFadeMidpoint;
     private Runnable pendingBrakeReveal;
     private boolean awaitingBlackResetReveal = false;
@@ -154,6 +154,10 @@ public class EncounterView extends StackPane {
     private static class StepSnapshot {
         final String sceneId;
         final int[] statsSnapshot;
+        final boolean exchangedInstagram;
+        final boolean rodeToLucena;
+        final boolean strangerWalkedOut;
+        final boolean strangerNameKnown;
         final int momentumValue;
         final List<DialogueBeat> beats;
         final List<StageCue> cues;
@@ -163,14 +167,20 @@ public class EncounterView extends StackPane {
         final int warmSmileVariant;
         final String lastFemMood;
 
-        StepSnapshot(String sceneId, int[] statsSnapshot, int momentumValue,
-                     List<DialogueBeat> beats, List<StageCue> cues,
+        StepSnapshot(String sceneId, int[] statsSnapshot,
+                     boolean exchangedInstagram, boolean rodeToLucena, boolean strangerWalkedOut,
+                     boolean strangerNameKnown,
+                     int momentumValue, List<DialogueBeat> beats, List<StageCue> cues,
                      int beatIndex, String pendingNextSceneId, boolean showingChoices,
                      int warmSmileVariant, String lastFemMood) {
             this.warmSmileVariant = warmSmileVariant;
             this.lastFemMood = lastFemMood;
             this.sceneId = sceneId;
             this.statsSnapshot = statsSnapshot;
+            this.exchangedInstagram = exchangedInstagram;
+            this.rodeToLucena = rodeToLucena;
+            this.strangerWalkedOut = strangerWalkedOut;
+            this.strangerNameKnown = strangerNameKnown;
             this.momentumValue = momentumValue;
             this.beats = new ArrayList<>(beats);
             this.cues = new ArrayList<>(cues);
@@ -204,6 +214,8 @@ public class EncounterView extends StackPane {
         stageClip.widthProperty().bind(widthProperty());
         stageClip.heightProperty().bind(heightProperty());
         stageLayer.setClip(stageClip);
+        stageLayer.setMinSize(0, 0);
+        setMinSize(0, 0);
 
         bgCloseUpTone.setBrightness(-0.10);
         bgCloseUpTone.setContrast(0.08);
@@ -234,29 +246,6 @@ public class EncounterView extends StackPane {
         cgView.setSmooth(false);
         cgView.setVisible(false);
         cgView.setOpacity(0.0);
-
-        headlightBeamOverlay = new Region();
-        headlightBeamOverlay.setStyle(
-                "-fx-background-color: radial-gradient(center 62% 56%, radius 46%, "
-                        + "rgba(255, 242, 198, 0.70) 0%, "
-                        + "rgba(255, 214, 132, 0.38) 36%, "
-                        + "rgba(255, 188, 96, 0.12) 64%, "
-                        + "rgba(255, 180, 90, 0.0) 88%);");
-        headlightBeamOverlay.setScaleX(1.65);
-        headlightBeamOverlay.setScaleY(1.35);
-        headlightBeamOverlay.setOpacity(0.0);
-        headlightBeamOverlay.setVisible(false);
-        headlightBeamOverlay.setMouseTransparent(true);
-
-        headlightWashOverlay = new Region();
-        headlightWashOverlay.setStyle(
-                "-fx-background-color: radial-gradient(center 34% 48%, radius 68%, "
-                        + "rgba(255, 232, 174, 0.42) 0%, "
-                        + "rgba(255, 206, 128, 0.16) 52%, "
-                        + "rgba(255, 186, 98, 0.0) 85%);");
-        headlightWashOverlay.setOpacity(0.0);
-        headlightWashOverlay.setVisible(false);
-        headlightWashOverlay.setMouseTransparent(true);
 
         // Missing-CG Placeholder overlay (Dev / Testing mode: hides floating sprites and shows expected CG filename)
         cgPlaceholderTagLabel = new Label("MISSING EVENT CG");
@@ -342,11 +331,8 @@ public class EncounterView extends StackPane {
 
         // Shared camera rig: keeps bus seats and seated sprites locked together during camera zooms/pans
         cameraRig = new StackPane(bgView, bgVignetteOverlay, spriteLayer);
+        cameraRig.setMinSize(0, 0);
         cameraRig.setPickOnBounds(false);
-
-        // Ambient twilight rain & passing streetlight sweeps
-        atmosphereLayer = new BusAtmosphereLayer();
-        atmosphereLayer.setAtmosphereEnabled(app.isAtmosphereEnabled());
 
         // Flash overlay for dramatic impacts (e.g. S03 sudden bus brake)
         flashOverlay = new Region();
@@ -361,8 +347,8 @@ public class EncounterView extends StackPane {
         bgFadeOverlay.setMouseTransparent(true);
 
         stageLayer.getChildren().addAll(
-                cameraRig, cgCrossfadeView, cgView, headlightBeamOverlay, headlightWashOverlay,
-                cgPlaceholderOverlay, atmosphereLayer, flashOverlay, bgFadeOverlay);
+                cameraRig, cgCrossfadeView, cgView,
+                cgPlaceholderOverlay, flashOverlay, bgFadeOverlay);
 
         // 4. Minimal Top HUD Bar (compact Momentum badge left, subtle window controls right)
         topBar = new HBox(12);
@@ -418,8 +404,10 @@ public class EncounterView extends StackPane {
         backBtn.setDisable(true);
         autoBtn = createInlineControl("Auto", this::toggleAutoMode);
         musicBtn = createInlineControl(app.isMusicMuted() ? "Music: OFF" : "Music", this::handleMusicToggle);
+        refreshMusicButtonLabel();
+        homeBtn = createInlineControl("Home", this::returnHome);
 
-        HBox bottomControls = new HBox(18, backBtn, autoBtn, musicBtn);
+        HBox bottomControls = new HBox(18, backBtn, autoBtn, musicBtn, homeBtn);
         bottomControls.setAlignment(Pos.CENTER_RIGHT);
 
         nextIndicator = new Label("▶");
@@ -474,7 +462,6 @@ public class EncounterView extends StackPane {
             }
             if (newScene != null) {
                 newScene.addEventFilter(KeyEvent.KEY_PRESSED, keyAdvanceHandler);
-                atmosphereLayer.start();
                 app.startBusAmbience();
                 startIdleSeatMotion();
                 updateCoverFit();
@@ -663,6 +650,14 @@ public class EncounterView extends StackPane {
         // Update overlapping speaker nameplate (hidden on Narrator beats like DDLC Screenshot 2)
         updateNameplate(beat.getSpeaker());
 
+        // Reveal the stranger's real name once she introduces herself in S05A Beat 2
+        if ("S05A".equals(encounter.getCurrentSceneId())
+                && pendingNextSceneId == null
+                && currentBeatIndex >= 2
+                && app.getStranger() != null) {
+            app.getStranger().setNameKnown(true);
+        }
+
         if (!instantRestore && cue != null && cue.isFadeResetTransition() && getScene() != null) {
             playBlackResetBeat(cue, beat);
             return;
@@ -788,7 +783,7 @@ public class EncounterView extends StackPane {
             content.getChildren().add(textLbl);
 
             if (!unlocked) {
-                Label lockBadge = new Label("Momentum +" + choice.getMinMomentum());
+                Label lockBadge = new Label("Needs Momentum " + choice.getMinMomentum());
                 lockBadge.getStyleClass().add("lock-badge");
                 lockBadge.setMinWidth(Region.USE_PREF_SIZE);
                 content.getChildren().add(lockBadge);
@@ -844,45 +839,52 @@ public class EncounterView extends StackPane {
         currentBeatCues.clear();
         currentBeatIndex = 0;
 
+        String activeSceneId = encounter.getCurrentSceneId();
+        String activeS08Variant = encounter.getS08Variant();
+
         if (!choice.isSpokenChoice()) {
             currentBeats.add(new DialogueBeat("Narrator", reaction));
-            currentBeatCues.add(StageCue.forChoiceSpeakBeat(choice));
+            currentBeatCues.add(StageCue.forChoiceSpeakBeat(choice, activeSceneId));
         } else {
-            String activeSceneId = encounter.getCurrentSceneId();
-            String activeS08Variant = encounter.getS08Variant();
-
             // Beat 0: Player speaks (focused on MC)
             String playerSpoken = stripOuterQuotes(stripTonePrefix(choice.getText()));
             String formattedPlayerSpoken = ScriptFormatter.format(playerSpoken, app.getPlayer(), app.getStranger());
             String speakVo = StageCue.resolveChoiceSpeakVoicePath(activeSceneId, activeS08Variant, choice);
             currentBeats.add(new DialogueBeat(app.getPlayerName(), formattedPlayerSpoken, speakVo, false));
-            currentBeatCues.add(StageCue.forChoiceSpeakBeat(choice));
+            currentBeatCues.add(StageCue.forChoiceSpeakBeat(choice, activeSceneId));
 
             // Beat 1+: Split spoken dialogue and narrative description into separate beats
             if (reaction != null && !reaction.isBlank()) {
-                String strangerName = (app.getStranger() != null && app.getStranger().getName() != null && !app.getStranger().getName().isBlank())
-                        ? app.getStranger().getName()
-                        : "Amara";
+                String strangerName = (app.getStranger() != null && app.getStranger().getDisplayName() != null
+                        && !app.getStranger().getDisplayName().isBlank())
+                        ? app.getStranger().getDisplayName()
+                        : "Stranger";
                 List<DialogueBeat> reactionBeats = DialogueBeat.splitReaction(reaction, strangerName);
-                StageCue reactionCue = StageCue.forChoiceReactionBeat(choice, reaction, momentum);
-                String reactionVo = StageCue.resolveChoiceReactionVoicePath(activeSceneId, activeS08Variant, choice, momentum);
-                boolean strangerHasSpoken = false;
+                StageCue reactionCue = StageCue.forChoiceReactionBeat(choice, reaction, momentum, activeSceneId);
+                int spokenBeatIndex = 0;
                 for (int i = 0; i < reactionBeats.size(); i++) {
                     DialogueBeat rb = reactionBeats.get(i);
-                    boolean firstSpokenBeat = !strangerHasSpoken && !"Narrator".equals(rb.getSpeaker());
-                    if (firstSpokenBeat && reactionVo != null) {
-                        currentBeats.add(rb.withVoicePath(reactionVo));
-                    } else if (strangerHasSpoken && reactionVo != null) {
+                    boolean strangerHadSpoken = spokenBeatIndex > 0;
+                    boolean isNarrator = "Narrator".equals(rb.getSpeaker());
+                    if (!isNarrator) {
+                        String partVo = StageCue.resolveChoiceReactionVoicePath(
+                                activeSceneId, activeS08Variant, choice, momentum, spokenBeatIndex);
+                        if (partVo != null) {
+                            currentBeats.add(rb.withVoicePath(partVo));
+                        } else if (strangerHadSpoken) {
+                            currentBeats.add(rb.keepingPreviousVoice());
+                        } else {
+                            currentBeats.add(rb);
+                        }
+                        spokenBeatIndex++;
+                    } else if (strangerHadSpoken) {
                         currentBeats.add(rb.keepingPreviousVoice());
                     } else {
                         currentBeats.add(rb);
                     }
                     StageCue beatCue = (i == 0) ? reactionCue : reactionCue.withoutEffect();
-                    beatCue = StageCue.adjustReactionBeat(beatCue, rb.getSpeaker(), strangerHasSpoken);
+                    beatCue = StageCue.adjustReactionBeat(beatCue, rb.getSpeaker(), strangerHadSpoken);
                     currentBeatCues.add(beatCue);
-                    if (!"Narrator".equals(rb.getSpeaker())) {
-                        strangerHasSpoken = true;
-                    }
                 }
             }
         }
@@ -924,6 +926,13 @@ public class EncounterView extends StackPane {
 
     private void handleKeyAdvance(KeyEvent e) {
         if (transitioningToEnding) {
+            return;
+        }
+        if (e.getCode() == KeyCode.M) {
+            e.consume();
+            boolean show = !momentumBadge.isVisible();
+            momentumBadge.setVisible(show);
+            momentumBadge.setManaged(show);
             return;
         }
         if (e.getCode() == KeyCode.BACK_SPACE || e.getCode() == KeyCode.LEFT) {
@@ -1008,7 +1017,7 @@ public class EncounterView extends StackPane {
         app.stopVoiceOver();
         stopAutoTimer();
         stopBgFadeAnimation(false);
-        stopBusHeadlightArrival();
+        stopBusArrivalCrossfade();
         stopSuddenBrakeSequence(false);
         hideChoices();
         hideNextIndicator();
@@ -1017,13 +1026,20 @@ public class EncounterView extends StackPane {
         momentum.setValue(snap.momentumValue);
 
         try {
-            if ("S08".equals(snap.sceneId)) {
+            if ("S08".equals(snap.sceneId) && snap.pendingNextSceneId == null) {
                 encounter.prepareFinalScene(stats);
             }
             encounter.advanceTo(snap.sceneId);
         } catch (SceneNotFoundException e) {
             System.err.println("Error rewinding scene: " + e.getMessage());
             return;
+        }
+
+        stats.setExchangedInstagram(snap.exchangedInstagram);
+        stats.setRodeToLucena(snap.rodeToLucena);
+        stats.setStrangerWalkedOut(snap.strangerWalkedOut);
+        if (app.getStranger() != null) {
+            app.getStranger().setNameKnown(snap.strangerNameKnown);
         }
 
         currentBeats.clear();
@@ -1072,6 +1088,10 @@ public class EncounterView extends StackPane {
         historyStack.add(new StepSnapshot(
                 encounter.getCurrentSceneId(),
                 stats.snapshot(),
+                stats.hasExchangedInstagram(),
+                stats.hasRiddenToLucena(),
+                stats.hasStrangerWalkedOut(),
+                app.getStranger() != null && app.getStranger().isNameKnown(),
                 momentum.getValue(),
                 currentBeats,
                 currentBeatCues,
@@ -1097,6 +1117,14 @@ public class EncounterView extends StackPane {
     private void handleMusicToggle() {
         app.toggleMusicMute();
         refreshMusicButtonLabel();
+    }
+
+    private void returnHome() {
+        if (app.isTransitioning()) {
+            return;
+        }
+        cleanupTimers();
+        app.showStart();
     }
 
     private void refreshMusicButtonLabel() {
@@ -1231,7 +1259,7 @@ public class EncounterView extends StackPane {
         app.stopVoiceOver();
         stopAutoTimer();
         stopBgFadeAnimation(false);
-        stopBusHeadlightArrival();
+        stopBusArrivalCrossfade();
         stopSuddenBrakeSequence(true);
         hideChoices();
         hideNextIndicator();
@@ -1270,7 +1298,7 @@ public class EncounterView extends StackPane {
         app.stopVoiceOver();
         stopAutoTimer();
         stopBgFadeAnimation(false);
-        stopBusHeadlightArrival();
+        stopBusArrivalCrossfade();
         stopSuddenBrakeSequence(false);
         if (endingFadeTimeline != null) {
             endingFadeTimeline.stop();
@@ -1293,7 +1321,6 @@ public class EncounterView extends StackPane {
         maleSpriteView.setTranslateY(0);
         femSpriteView.setTranslateX(0);
         femSpriteView.setTranslateY(0);
-        atmosphereLayer.stop();
     }
 
     // -------------------------------------------------------------------------
@@ -1312,9 +1339,9 @@ public class EncounterView extends StackPane {
     private void applyStageCue(StageCue cue, String speaker, boolean instantRestore) {
         resetSpriteTransforms();
 
-        // Commit any interrupted fade, headlight sweep, or pending brake reveal before evaluating the next beat
+        // Commit any interrupted fade, CG crossfade, or pending brake reveal before evaluating the next beat
         stopBgFadeAnimation(!instantRestore);
-        stopBusHeadlightArrival();
+        stopBusArrivalCrossfade();
         stopSuddenBrakeSequence(!instantRestore);
 
         // 1. Check Event CG first so dramatic brake beats can lead with horn + brake SFX before revealing the CG
@@ -1333,7 +1360,15 @@ public class EncounterView extends StackPane {
             }
             if (cue.isPlayHeadThudSfx()) {
                 app.playHeadThudSfx();
-                app.playHeadThudSecondarySfx();
+                if (secondThudTimer != null) {
+                    secondThudTimer.stop();
+                }
+                secondThudTimer = new PauseTransition(Duration.millis(160));
+                secondThudTimer.setOnFinished(e -> {
+                    secondThudTimer = null;
+                    app.playHeadThudSecondarySfx();
+                });
+                secondThudTimer.play();
             }
             if (cue.isPlayPhoneNotificationSfx()) {
                 app.playPhoneNotificationSfx();
@@ -1351,7 +1386,7 @@ public class EncounterView extends StackPane {
                     showEventCgImmediate(cue.getCgPath(), cgImage);
                     applyBeatStageVisuals(cue, speaker, true);
                     if (cue.getEffectType() == StageCue.EffectType.BUS_HEADLIGHT_ARRIVAL) {
-                        playBusHeadlightArrival(null);
+                        playBusArrivalCrossfade(null);
                     }
                 });
             } else {
@@ -1359,7 +1394,7 @@ public class EncounterView extends StackPane {
                 applyBeatStageVisuals(cue, speaker, true);
                 if (!instantRestore && cue.getEffectType() == StageCue.EffectType.BUS_HEADLIGHT_ARRIVAL) {
                     Image crossfadeFrom = isSameShotCgVariant(previousCgPath, cue.getCgPath()) ? previousCgImage : null;
-                    playBusHeadlightArrival(crossfadeFrom);
+                    playBusArrivalCrossfade(crossfadeFrom);
                 }
             }
             return;
@@ -1425,12 +1460,15 @@ public class EncounterView extends StackPane {
         }
         if (cue.getFemMood() != null) {
             String femKey = cue.getFemMood();
-            if ("warm_smile".equals(femKey)) {
+            boolean isWarmSmile = "warm_smile".equals(femKey) || "warm_smile_earphones".equals(femKey);
+            if (isWarmSmile) {
                 // Alternate between warm_smile_1 and warm_smile_2 each time she newly smiles
-                if (!"warm_smile".equals(lastFemMood)) {
+                boolean wasWarmSmile = "warm_smile".equals(lastFemMood) || "warm_smile_earphones".equals(lastFemMood);
+                if (!wasWarmSmile) {
                     warmSmileVariant = (warmSmileVariant == 1) ? 2 : 1;
                 }
-                femKey = "warm_smile_" + warmSmileVariant;
+                femKey = "warm_smile_" + warmSmileVariant
+                        + ("warm_smile_earphones".equals(femKey) ? "_earphones" : "");
             }
             lastFemMood = cue.getFemMood();
             Image fImg = sprites.getFem(femKey);
@@ -1576,7 +1614,7 @@ public class EncounterView extends StackPane {
     private void playBlackResetBeat(StageCue cue, DialogueBeat beat) {
         resetSpriteTransforms();
         stopBgFadeAnimation(false);
-        stopBusHeadlightArrival();
+        stopBusArrivalCrossfade();
         stopSuddenBrakeSequence(false);
         typewriter.stop();
 
@@ -1679,7 +1717,7 @@ public class EncounterView extends StackPane {
     }
 
     private void hideEventCgImmediate() {
-        stopBusHeadlightArrival();
+        stopBusArrivalCrossfade();
         activeCgPath = null;
         cgView.setOpacity(0.0);
         cgView.setVisible(false);
@@ -1687,11 +1725,10 @@ public class EncounterView extends StackPane {
         spriteLayer.setVisible(true);
     }
 
-    // Sweeps warm arriving bus headlights from the street onto MC while crossfading wait0 -> wait1.
-    private void playBusHeadlightArrival(Image previousCgImage) {
-        stopBusHeadlightArrival();
+    // Smoothly crossfades wait0 -> wait1 when the bus arrives without extra light overlays.
+    private void playBusArrivalCrossfade(Image previousCgImage) {
+        stopBusArrivalCrossfade();
 
-        double w = getWidth() > 0 ? getWidth() : 1280.0;
         boolean hasCrossfade = (previousCgImage != null);
         if (hasCrossfade) {
             cgCrossfadeView.setImage(previousCgImage);
@@ -1703,90 +1740,37 @@ public class EncounterView extends StackPane {
             cgView.setOpacity(0.0);
         } else {
             cgView.setOpacity(1.0);
+            return;
         }
 
-        cgTone.setBrightness(0.0);
-        cgView.setEffect(cgTone);
         cgView.setScaleX(1.0);
         cgView.setScaleY(1.0);
 
-        headlightBeamOverlay.setTranslateX(w * 0.36);
-        headlightBeamOverlay.setOpacity(0.0);
-        headlightBeamOverlay.setVisible(true);
-
-        headlightWashOverlay.setOpacity(0.0);
-        headlightWashOverlay.setVisible(true);
-
-        busHeadlightTimeline = new Timeline(
+        cgCrossfadeTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO,
-                        new KeyValue(headlightBeamOverlay.translateXProperty(), w * 0.36),
-                        new KeyValue(headlightBeamOverlay.opacityProperty(), 0.0),
-                        new KeyValue(headlightWashOverlay.opacityProperty(), 0.0),
-                        new KeyValue(cgView.opacityProperty(), hasCrossfade ? 0.0 : 1.0),
-                        new KeyValue(cgView.scaleXProperty(), 1.0),
-                        new KeyValue(cgView.scaleYProperty(), 1.0),
-                        new KeyValue(cgCrossfadeView.scaleXProperty(), 1.0),
-                        new KeyValue(cgCrossfadeView.scaleYProperty(), 1.0),
-                        new KeyValue(cgTone.brightnessProperty(), 0.0)),
-                new KeyFrame(Duration.millis(220),
-                        new KeyValue(headlightBeamOverlay.translateXProperty(), w * 0.06, Interpolator.EASE_OUT),
-                        new KeyValue(headlightBeamOverlay.opacityProperty(), 0.92, Interpolator.EASE_OUT),
-                        new KeyValue(headlightWashOverlay.opacityProperty(), 0.42, Interpolator.EASE_OUT),
-                        new KeyValue(cgView.opacityProperty(), hasCrossfade ? 0.45 : 1.0, Interpolator.EASE_BOTH),
-                        new KeyValue(cgTone.brightnessProperty(), 0.14, Interpolator.EASE_OUT)),
-                new KeyFrame(Duration.millis(430),
-                        new KeyValue(headlightBeamOverlay.translateXProperty(), -w * 0.10, Interpolator.EASE_BOTH),
-                        new KeyValue(headlightBeamOverlay.opacityProperty(), 0.84, Interpolator.EASE_BOTH),
-                        new KeyValue(headlightWashOverlay.opacityProperty(), 0.56, Interpolator.EASE_BOTH),
-                        new KeyValue(cgView.opacityProperty(), 1.0, Interpolator.EASE_OUT),
-                        new KeyValue(cgView.scaleXProperty(), 1.016, Interpolator.EASE_OUT),
-                        new KeyValue(cgView.scaleYProperty(), 1.016, Interpolator.EASE_OUT),
-                        new KeyValue(cgCrossfadeView.scaleXProperty(), 1.016, Interpolator.EASE_OUT),
-                        new KeyValue(cgCrossfadeView.scaleYProperty(), 1.016, Interpolator.EASE_OUT),
-                        new KeyValue(cgTone.brightnessProperty(), 0.18, Interpolator.EASE_BOTH)),
-                new KeyFrame(Duration.millis(940),
-                        new KeyValue(headlightBeamOverlay.translateXProperty(), -w * 0.24, Interpolator.EASE_OUT),
-                        new KeyValue(headlightBeamOverlay.opacityProperty(), 0.0, Interpolator.EASE_OUT),
-                        new KeyValue(headlightWashOverlay.opacityProperty(), 0.0, Interpolator.EASE_OUT),
-                        new KeyValue(cgView.opacityProperty(), 1.0),
-                        new KeyValue(cgView.scaleXProperty(), 1.022, Interpolator.EASE_OUT),
-                        new KeyValue(cgView.scaleYProperty(), 1.022, Interpolator.EASE_OUT),
-                        new KeyValue(cgCrossfadeView.scaleXProperty(), 1.022, Interpolator.EASE_OUT),
-                        new KeyValue(cgCrossfadeView.scaleYProperty(), 1.022, Interpolator.EASE_OUT),
-                        new KeyValue(cgTone.brightnessProperty(), 0.0, Interpolator.EASE_OUT))
+                        new KeyValue(cgView.opacityProperty(), 0.0)),
+                new KeyFrame(Duration.millis(480),
+                        new KeyValue(cgView.opacityProperty(), 1.0, Interpolator.EASE_OUT))
         );
-        busHeadlightTimeline.setOnFinished(e -> {
-            busHeadlightTimeline = null;
+        cgCrossfadeTimeline.setOnFinished(e -> {
+            cgCrossfadeTimeline = null;
             cgCrossfadeView.setVisible(false);
             cgCrossfadeView.setOpacity(0.0);
             cgCrossfadeView.setImage(null);
-            headlightBeamOverlay.setVisible(false);
-            headlightWashOverlay.setVisible(false);
-            cgView.setEffect(null);
         });
-        busHeadlightTimeline.play();
+        cgCrossfadeTimeline.play();
     }
 
-    private void stopBusHeadlightArrival() {
-        if (busHeadlightTimeline != null) {
-            busHeadlightTimeline.stop();
-            busHeadlightTimeline = null;
+    private void stopBusArrivalCrossfade() {
+        if (cgCrossfadeTimeline != null) {
+            cgCrossfadeTimeline.stop();
+            cgCrossfadeTimeline = null;
         }
         cgCrossfadeView.setVisible(false);
         cgCrossfadeView.setOpacity(0.0);
         cgCrossfadeView.setImage(null);
         cgCrossfadeView.setScaleX(1.0);
         cgCrossfadeView.setScaleY(1.0);
-
-        headlightBeamOverlay.setVisible(false);
-        headlightBeamOverlay.setOpacity(0.0);
-        headlightBeamOverlay.setTranslateX(0.0);
-
-        headlightWashOverlay.setVisible(false);
-        headlightWashOverlay.setOpacity(0.0);
-
-        cgTone.setBrightness(0.0);
-        cgView.setEffect(null);
         if (cgView.isVisible()) {
             cgView.setOpacity(1.0);
         }
@@ -1809,7 +1793,10 @@ public class EncounterView extends StackPane {
         if (mSurprised != null) {
             maleSpriteView.setImage(mSurprised);
         }
-        Image fSurprised = sprites.getFem("surprised");
+        String surprisedKey = (cue.getFemMood() != null && cue.getFemMood().endsWith("_earphones"))
+                ? "surprised_earphones"
+                : "surprised";
+        Image fSurprised = sprites.getFem(surprisedKey);
         if (fSurprised != null) {
             femSpriteView.setImage(fSurprised);
         }
@@ -1847,8 +1834,8 @@ public class EncounterView extends StackPane {
                         reveal.run();
                     }
                 }),
-                new KeyFrame(Duration.millis(930), e -> app.playHeadThudSfx()),
-                new KeyFrame(Duration.millis(1120), e -> app.playHeadThudSecondarySfx())
+                new KeyFrame(Duration.millis(860), e -> app.playHeadThudSfx()),
+                new KeyFrame(Duration.millis(1050), e -> app.playHeadThudSecondarySfx())
         );
         suddenBrakeTimeline.setOnFinished(e -> suddenBrakeTimeline = null);
         suddenBrakeTimeline.play();
@@ -1859,6 +1846,27 @@ public class EncounterView extends StackPane {
             suddenBrakeTimeline.stop();
             suddenBrakeTimeline = null;
         }
+        if (secondThudTimer != null) {
+            secondThudTimer.stop();
+            secondThudTimer = null;
+        }
+        if (impactFlashTimeline != null) {
+            impactFlashTimeline.stop();
+            impactFlashTimeline = null;
+        }
+        flashOverlay.setOpacity(0.0);
+        if (brakeJoltTimeline != null) {
+            brakeJoltTimeline.stop();
+            brakeJoltTimeline = null;
+        }
+        cgView.setTranslateX(0.0);
+        cgView.setTranslateY(0.0);
+        cgView.setScaleX(1.0);
+        cgView.setScaleY(1.0);
+        stageLayer.setTranslateX(0.0);
+        stageLayer.setTranslateY(0.0);
+        stageLayer.setScaleX(1.0);
+        stageLayer.setScaleY(1.0);
         if (commitCg && pendingBrakeReveal != null) {
             Runnable reveal = pendingBrakeReveal;
             pendingBrakeReveal = null;
@@ -1891,11 +1899,15 @@ public class EncounterView extends StackPane {
     }
 
     private void playImpactFlash() {
-        Timeline flash = new Timeline(
+        if (impactFlashTimeline != null) {
+            impactFlashTimeline.stop();
+        }
+        impactFlashTimeline = new Timeline(
                 new KeyFrame(Duration.ZERO, new KeyValue(flashOverlay.opacityProperty(), 0.75)),
                 new KeyFrame(Duration.millis(220), new KeyValue(flashOverlay.opacityProperty(), 0.0, Interpolator.EASE_OUT))
         );
-        flash.play();
+        impactFlashTimeline.setOnFinished(e -> impactFlashTimeline = null);
+        impactFlashTimeline.play();
     }
 
     private void setSpeakerFocus(boolean maleActive, boolean femActive, boolean conductorActive) {
@@ -2199,17 +2211,33 @@ public class EncounterView extends StackPane {
         femAnimTimeline.play();
     }
 
-    // Whole-bus camera shake on sudden brake (moves the entire stage together).
+    // Whole-bus camera shake on sudden brake (moves the entire stage together with slight overscan so no edges flash).
     private void playBusBrakeJolt() {
+        if (brakeJoltTimeline != null) {
+            brakeJoltTimeline.stop();
+        }
         Node shakeTarget = cgView.isVisible() ? cgView : stageLayer;
-        Timeline shake = new Timeline(
+        shakeTarget.setScaleX(1.04);
+        shakeTarget.setScaleY(1.04);
+        brakeJoltTimeline = new Timeline(
                 new KeyFrame(Duration.millis(0), new KeyValue(shakeTarget.translateXProperty(), 0), new KeyValue(shakeTarget.translateYProperty(), 0)),
                 new KeyFrame(Duration.millis(45), new KeyValue(shakeTarget.translateXProperty(), -18), new KeyValue(shakeTarget.translateYProperty(), 6)),
                 new KeyFrame(Duration.millis(90), new KeyValue(shakeTarget.translateXProperty(), 15), new KeyValue(shakeTarget.translateYProperty(), -5)),
                 new KeyFrame(Duration.millis(140), new KeyValue(shakeTarget.translateXProperty(), -11), new KeyValue(shakeTarget.translateYProperty(), 3)),
                 new KeyFrame(Duration.millis(195), new KeyValue(shakeTarget.translateXProperty(), 7), new KeyValue(shakeTarget.translateYProperty(), -2)),
-                new KeyFrame(Duration.millis(260), new KeyValue(shakeTarget.translateXProperty(), 0), new KeyValue(shakeTarget.translateYProperty(), 0))
+                new KeyFrame(Duration.millis(260),
+                        new KeyValue(shakeTarget.translateXProperty(), 0),
+                        new KeyValue(shakeTarget.translateYProperty(), 0),
+                        new KeyValue(shakeTarget.scaleXProperty(), 1.0, Interpolator.EASE_OUT),
+                        new KeyValue(shakeTarget.scaleYProperty(), 1.0, Interpolator.EASE_OUT))
         );
-        shake.play();
+        brakeJoltTimeline.setOnFinished(e -> {
+            brakeJoltTimeline = null;
+            shakeTarget.setTranslateX(0.0);
+            shakeTarget.setTranslateY(0.0);
+            shakeTarget.setScaleX(1.0);
+            shakeTarget.setScaleY(1.0);
+        });
+        brakeJoltTimeline.play();
     }
 }

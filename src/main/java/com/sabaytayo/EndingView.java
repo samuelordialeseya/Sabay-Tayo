@@ -24,6 +24,7 @@ import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
 import javafx.scene.shape.Rectangle;
+import javafx.scene.text.TextAlignment;
 import javafx.util.Duration;
 
 // Ending screen: cinematically reveals the outcome's 16:9 Ending CG first, then animates in the stats card and badge.
@@ -63,8 +64,7 @@ public class EndingView extends StackPane {
         setClip(rootClip);
 
         app.stopBusAmbience();
-        int bgmFadeInMs = (outcome instanceof LoverOutcome) ? 2500 : 0;
-        app.switchBackgroundMusic(outcome.getEndingBgmPath(), bgmFadeInMs);
+        app.switchBackgroundMusic(outcome.getEndingBgmPath(), outcome.getEndingBgmFadeInMs());
         if (outcome.playsChimeOnReveal()) {
             app.playPhoneNotificationSfx();
         }
@@ -77,6 +77,7 @@ public class EndingView extends StackPane {
         bgView = new ImageView();
         bgView.setPreserveRatio(true);
         bgView.setSmooth(false);
+        setMinSize(0, 0);
         if (bgImage != null) {
             bgView.setImage(bgImage);
         }
@@ -156,6 +157,7 @@ public class EndingView extends StackPane {
         desc.getStyleClass().add("sub-header");
         desc.setWrapText(true);
         desc.setAlignment(Pos.CENTER);
+        desc.setTextAlignment(TextAlignment.CENTER);
 
         Label ruleLabel = new Label(outcome.getRuleSummary());
         ruleLabel.getStyleClass().add("rule-text");
@@ -195,8 +197,8 @@ public class EndingView extends StackPane {
         cardWrapper.setMaxHeight(Region.USE_PREF_SIZE);
         StackPane.setAlignment(badgeView, Pos.TOP_CENTER);
 
-        // Top-right toolbar: Debug Back + View CG / Results toggle + Window controls
-        Button backToRideBtn = new Button("← Back (Debug)");
+        // Top-right toolbar: Rewind + View CG / Results toggle + Window controls
+        Button backToRideBtn = new Button("← Rewind");
         backToRideBtn.getStyleClass().add("vn-sub-button");
         backToRideBtn.setFocusTraversable(false);
         boolean canGoBack = app.canReturnToEncounter();

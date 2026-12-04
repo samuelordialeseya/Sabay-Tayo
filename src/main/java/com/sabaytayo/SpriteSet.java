@@ -38,6 +38,19 @@ public class SpriteSet {
         addFem("wince", "fem_wince");
         addFem("wincing_talking", "fem_wincing_talking");
         addFem("phone_looking", "fem_phone_looking");
+
+        addFem("neutral_earphones", "fem_neutral_earphones");
+        addFem("shy_earphones", "fem_shy_apologetic_earphones");
+        addFem("neutral_talking_earphones", "fem_neutral_talking_earphones");
+        addFem("warm_smile_1_earphones", "fem_warm_smile1_earphones");
+        addFem("warm_smile_2_earphones", "fem_warm_smile2_earphones");
+        addFem("flustered_earphones", "fem_flustered_earphones");
+        addFem("flustered_laugh_earphones", "fem_flustered_laugh_earphones");
+        addFem("laughing_earphones", "fem_laughing_earphones");
+        addFem("annoyed_earphones", "fem_annoyed_earphones");
+        addFem("surprised_earphones", "fem_surprised_earphones");
+        addFem("wince_earphones", "fem_wince_earphones");
+        addFem("wincing_talking_earphones", "fem_wincing_talking_earphones");
     }
 
     private void addMale(String mood, String fileName) {

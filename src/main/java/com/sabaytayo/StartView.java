@@ -17,13 +17,14 @@ import javafx.scene.layout.Priority;
 import javafx.scene.layout.Region;
 import javafx.scene.layout.StackPane;
 import javafx.scene.layout.VBox;
+import javafx.scene.shape.Rectangle;
 
-// Opening game menu view with proportional scaling and animated twilight bus atmosphere.
+// Opening game menu view with proportional scaling and dark cover background framing.
 public class StartView extends StackPane {
 
     private final GameApplication app;
+    private final ImageView bgView;
     private final StackPane contentLayer;
-    private final BusAtmosphereLayer atmosphereLayer;
 
     // Persisted setup inputs
     private final TextField nameField;
@@ -39,22 +40,26 @@ public class StartView extends StackPane {
 
     public StartView(GameApplication app) {
         this.app = app;
+        getStyleClass().add("encounter-root");
 
-        // 1. Rainy twilight bus stop background image
-        ImageView bgView = new ImageView();
+        Rectangle rootClip = new Rectangle();
+        rootClip.widthProperty().bind(widthProperty());
+        rootClip.heightProperty().bind(heightProperty());
+        setClip(rootClip);
+
+        // 1. Rainy twilight bus stop background image (aspect-cover with 2px bleed to prevent edge gaps)
+        bgView = new ImageView();
+        bgView.setPreserveRatio(true);
+        bgView.setSmooth(false);
+        bgView.setManaged(false);
         Image bg = ImageLoader.load("/assets/BACKGROUNDS/bg_main_menu.png");
         if (bg != null) {
             bgView.setImage(bg);
-            bgView.fitWidthProperty().bind(widthProperty());
-            bgView.fitHeightProperty().bind(heightProperty());
-            bgView.setPreserveRatio(false);
         }
+        widthProperty().addListener((obs, oldW, newW) -> updateBgCoverFit());
+        heightProperty().addListener((obs, oldH, newH) -> updateBgCoverFit());
 
-        // 2. Ambient rain & passing streetlight layer
-        atmosphereLayer = new BusAtmosphereLayer();
-        atmosphereLayer.setAtmosphereEnabled(app.isAtmosphereEnabled());
-
-        // 3. Dynamic content layer
+        // 2. Dynamic content layer
         contentLayer = new StackPane();
 
         // Initialize reusable input components
@@ -67,14 +72,17 @@ public class StartView extends StackPane {
         playerPronounsBox.getItems().addAll(Pronouns.THEY_THEM, Pronouns.HE_HIM, Pronouns.SHE_HER);
         playerPronounsBox.setValue(Pronouns.THEY_THEM);
         playerPronounsBox.setPrefWidth(210);
+        playerPronounsBox.getStyleClass().add("dark-combo");
 
         strangerPronounsBox = new ComboBox<>();
         strangerPronounsBox.getItems().addAll(Pronouns.SHE_HER, Pronouns.HE_HIM, Pronouns.THEY_THEM);
         strangerPronounsBox.setValue(Pronouns.SHE_HER);
         strangerPronounsBox.setPrefWidth(210);
+        strangerPronounsBox.getStyleClass().add("dark-combo");
 
         previewLabel = new Label("");
         previewLabel.setWrapText(true);
+        previewLabel.getStyleClass().add("preview-text");
 
         nameField.textProperty().addListener((obs, oldVal, newVal) -> updatePreview());
         playerPronounsBox.valueProperty().addListener((obs, oldVal, newVal) -> updatePreview());
@@ -93,17 +101,43 @@ public class StartView extends StackPane {
         topControls.setMaxHeight(Region.USE_PREF_SIZE);
 
         sceneProperty().addListener((obs, oldScene, newScene) -> {
-            if (oldScene != null) {
-                atmosphereLayer.stop();
-            }
             if (newScene != null) {
-                atmosphereLayer.start();
+                updateBgCoverFit();
             }
         });
 
-        getChildren().addAll(bgView, atmosphereLayer, contentLayer, topControls);
+        getChildren().addAll(bgView, contentLayer, topControls);
         StackPane.setAlignment(topControls, Pos.TOP_RIGHT);
         StackPane.setMargin(topControls, new Insets(20, 28, 0, 0));
+    }
+
+    // Covers the entire menu stage cleanly with a 2px bleed so DPI scaling never reveals white edges.
+    private void updateBgCoverFit() {
+        double w = getWidth();
+        double h = getHeight();
+        Image img = bgView.getImage();
+        if (w <= 0 || h <= 0 || img == null || img.getWidth() <= 0 || img.getHeight() <= 0) {
+            return;
+        }
+        double targetW = w + 2.0;
+        double targetH = h + 2.0;
+        double imgRatio = img.getWidth() / img.getHeight();
+        double screenRatio = targetW / targetH;
+        double fitW;
+        double fitH;
+        if (screenRatio > imgRatio) {
+            fitW = targetW;
+            fitH = targetW / imgRatio;
+            bgView.setFitWidth(fitW);
+            bgView.setFitHeight(0);
+        } else {
+            fitH = targetH;
+            fitW = targetH * imgRatio;
+            bgView.setFitWidth(0);
+            bgView.setFitHeight(fitH);
+        }
+        bgView.setLayoutX((w - fitW) / 2.0);
+        bgView.setLayoutY((h - fitH) / 2.0);
     }
 
     // 1. Main Start Menu: Signboard logo up top, commute menu buttons centered below
@@ -209,6 +243,7 @@ public class StartView extends StackPane {
     // 2. Character Setup ("Boarding Pass")
     public void showCharacterSetup() {
         contentLayer.getChildren().clear();
+        errorLabel.setText("");
 
         VBox card = new VBox(18);
         card.maxWidthProperty().bind(Bindings.min(widthProperty().multiply(0.46), 600));
@@ -241,8 +276,6 @@ public class StartView extends StackPane {
         Label strangerPronounLabel = new Label("SEATMATE'S PRONOUNS");
         strangerPronounLabel.getStyleClass().add("field-label");
 
-        playerPronounsBox.getStyleClass().add("dark-combo");
-        strangerPronounsBox.getStyleClass().add("dark-combo");
         playerPronounsBox.setMaxWidth(Double.MAX_VALUE);
         strangerPronounsBox.setMaxWidth(Double.MAX_VALUE);
 
@@ -257,7 +290,6 @@ public class StartView extends StackPane {
         // preview sits in its own recessed box so it reads like a line from the story
         Label previewCaption = new Label("PREVIEW");
         previewCaption.getStyleClass().add("preview-caption");
-        previewLabel.getStyleClass().add("preview-text");
         VBox previewBox = new VBox(5, previewCaption, previewLabel);
         previewBox.getStyleClass().add("preview-box");
         previewBox.setAlignment(Pos.CENTER_LEFT);
@@ -305,8 +337,8 @@ public class StartView extends StackPane {
         Pronouns playerPronouns = playerPronounsBox.getValue() != null ? playerPronounsBox.getValue() : Pronouns.THEY_THEM;
         Pronouns strangerPronouns = strangerPronounsBox.getValue() != null ? strangerPronounsBox.getValue() : Pronouns.SHE_HER;
 
-        String sample = "{player} took {their} seat beside {seatmate} as {s_they} shifted {s_their} bag.";
-        String formatted = ScriptFormatter.format(sample, playerPronouns, previewName, "Amara");
+        String sample = "{player} took {their} seat beside the stranger as {s_they} shifted {s_their} bag.";
+        String formatted = ScriptFormatter.format(sample, playerPronouns, previewName, "Stranger");
         previewLabel.setText(TextFormatter.formatStrangerText(formatted, strangerPronouns));
     }
 

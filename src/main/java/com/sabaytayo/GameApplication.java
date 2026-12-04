@@ -1,8 +1,10 @@
 package com.sabaytayo;
 
 import java.net.URL;
+import javafx.animation.Interpolator;
 import javafx.animation.KeyFrame;
 import javafx.animation.KeyValue;
+import javafx.animation.PauseTransition;
 import javafx.animation.Timeline;
 import javafx.application.Application;
 import javafx.application.Platform;
@@ -10,9 +12,11 @@ import javafx.geometry.Pos;
 import javafx.geometry.Rectangle2D;
 import javafx.scene.Scene;
 import javafx.scene.control.Button;
+import javafx.scene.control.Label;
 import javafx.scene.image.Image;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Region;
+import javafx.scene.layout.StackPane;
 import javafx.scene.media.AudioClip;
 import javafx.scene.media.Media;
 import javafx.scene.media.MediaPlayer;
@@ -20,6 +24,7 @@ import javafx.scene.paint.Color;
 import javafx.stage.Screen;
 import javafx.stage.Stage;
 import javafx.stage.StageStyle;
+import javafx.util.Duration;
 
 // Main JavaFX Application class managing the window stage and transitions across views.
 public class GameApplication extends Application {
@@ -36,6 +41,12 @@ public class GameApplication extends Application {
 
     private Stage primaryStage;
     private Scene activeScene;
+    private StackPane viewContainer;
+    private StackPane loadingOverlay;
+    private Label loadingLabel;
+    private Timeline transitionTimeline;
+    private PauseTransition transitionPause;
+    private boolean isTransitioning = false;
     private MediaPlayer bgmPlayer;
     private Timeline bgmFadeTimeline;
     private String currentBgmPath = null;
@@ -169,19 +180,19 @@ public class GameApplication extends Application {
 
     public void playBrakeSfx() {
         if (!sfxMuted && brakeClip != null) {
-            brakeClip.play(Math.min(1.0, sfxVolume * 2.0));
+            brakeClip.play(Math.min(1.0, sfxVolume * 1.55));
         }
     }
 
     public void playHeadThudSfx() {
         if (!sfxMuted && headThudClip != null) {
-            headThudClip.play(Math.min(1.0, sfxVolume * 1.65));
+            headThudClip.play(Math.min(1.0, sfxVolume * 2.2));
         }
     }
 
     public void playHeadThudSecondarySfx() {
         if (!sfxMuted && headThudSecondaryClip != null) {
-            headThudSecondaryClip.play(Math.min(1.0, sfxVolume * 1.45));
+            headThudSecondaryClip.play(Math.min(1.0, sfxVolume * 1.95));
         }
     }
 
@@ -306,6 +317,9 @@ public class GameApplication extends Application {
             MediaPlayer player = new MediaPlayer(media);
             player.setVolume(voiceVolume);
             player.setOnEndOfMedia(() -> {
+                if (voicePlayer != player) {
+                    return;
+                }
                 Runnable done = onVoiceFinishedCallback;
                 stopVoiceOver();
                 if (done != null) {
@@ -313,6 +327,9 @@ public class GameApplication extends Application {
                 }
             });
             player.setOnError(() -> {
+                if (voicePlayer != player) {
+                    return;
+                }
                 Runnable done = onVoiceFinishedCallback;
                 stopVoiceOver();
                 if (done != null) {
@@ -393,6 +410,7 @@ public class GameApplication extends Application {
 
     @Override
     public void stop() {
+        stopTransitionAnimations();
         stopBackgroundMusic();
         stopVoiceOver();
         if (ambientPlayer != null) {
@@ -404,19 +422,34 @@ public class GameApplication extends Application {
 
     // Switches the screen to the character setup / start view
     public void showStart() {
-        stopBusAmbience();
-        stopVoiceOver();
-        switchBackgroundMusic(BGM_MENU_PATH);
-        this.stats = new RelationshipStats();
-        this.momentum = new Momentum();
-        this.activeEncounterView = null;
-
-        StartView startView = new StartView(this);
-
         if (activeScene == null) {
+            stopBusAmbience();
+            stopVoiceOver();
+            switchBackgroundMusic(BGM_MENU_PATH);
+            this.stats = new RelationshipStats();
+            this.momentum = new Momentum();
+            this.activeEncounterView = null;
+
+            StartView startView = new StartView(this);
+
+            viewContainer = new StackPane(startView);
+            viewContainer.setMinSize(0, 0);
+
+            loadingLabel = new Label("Loading...");
+            loadingLabel.getStyleClass().add("loading-label");
+
+            loadingOverlay = new StackPane(loadingLabel);
+            loadingOverlay.getStyleClass().add("loading-overlay");
+            loadingOverlay.setOpacity(1.0);
+            loadingOverlay.setVisible(true);
+            loadingOverlay.setMouseTransparent(false);
+
+            StackPane rootContainer = new StackPane(viewContainer, loadingOverlay);
+            rootContainer.setMinSize(0, 0);
+
             Rectangle2D bounds = Screen.getPrimary().getBounds();
-            activeScene = new Scene(startView, bounds.getWidth(), bounds.getHeight());
-            activeScene.setFill(Color.web("#140f1c"));
+            activeScene = new Scene(rootContainer, bounds.getWidth(), bounds.getHeight());
+            activeScene.setFill(Color.BLACK);
             try {
                 String css = getClass().getResource("/com/sabaytayo/style.css").toExternalForm();
                 activeScene.getStylesheets().add(css);
@@ -424,19 +457,31 @@ public class GameApplication extends Application {
                 System.err.println("Notice: Could not load style.css: " + e.getMessage());
             }
             primaryStage.setScene(activeScene);
-        } else {
-            activeScene.setRoot(startView);
+            playInitialOpeningFade();
+            return;
         }
+
+        transitionWithFade("Returning to bus stop...", () -> {
+            stopBusAmbience();
+            stopVoiceOver();
+            switchBackgroundMusic(BGM_MENU_PATH);
+            this.stats = new RelationshipStats();
+            this.momentum = new Momentum();
+            this.activeEncounterView = null;
+            viewContainer.getChildren().setAll(new StartView(this));
+        });
     }
 
     // Switches the screen to the bus encounter dialogue view
     public void showEncounter() {
-        if (stranger != null) {
-            stranger.setNameKnown(false);
-        }
-        Encounter encounter = new Encounter();
-        activeEncounterView = new EncounterView(this, stats, momentum, encounter);
-        activeScene.setRoot(activeEncounterView);
+        transitionWithFade("Boarding the bus...", () -> {
+            if (stranger != null) {
+                stranger.setNameKnown(false);
+            }
+            Encounter encounter = new Encounter();
+            activeEncounterView = new EncounterView(this, stats, momentum, encounter);
+            viewContainer.getChildren().setAll(activeEncounterView);
+        });
     }
 
     // Returns whether the active encounter has saved steps to rewind to from EndingView
@@ -451,14 +496,104 @@ public class GameApplication extends Application {
             return;
         }
         activeEncounterView.restoreFromEnding();
-        activeScene.setRoot(activeEncounterView);
+        viewContainer.getChildren().setAll(activeEncounterView);
     }
 
     // Switches the screen to the final stats & outcome breakdown view
     public void showEnding() {
         stopVoiceOver();
         EndingView endingView = new EndingView(this, stats, momentum);
-        activeScene.setRoot(endingView);
+        viewContainer.getChildren().setAll(endingView);
+    }
+
+    private void playInitialOpeningFade() {
+        stopTransitionAnimations();
+        isTransitioning = true;
+        transitionTimeline = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(loadingOverlay.opacityProperty(), 1.0),
+                        new KeyValue(loadingLabel.opacityProperty(), 1.0)),
+                new KeyFrame(Duration.millis(220),
+                        new KeyValue(loadingOverlay.opacityProperty(), 1.0),
+                        new KeyValue(loadingLabel.opacityProperty(), 1.0)),
+                new KeyFrame(Duration.millis(720),
+                        new KeyValue(loadingOverlay.opacityProperty(), 0.0, Interpolator.EASE_OUT),
+                        new KeyValue(loadingLabel.opacityProperty(), 0.0, Interpolator.EASE_OUT))
+        );
+        transitionTimeline.setOnFinished(e -> finishLoadingOverlay());
+        transitionTimeline.play();
+    }
+
+    // Fades to a black loading screen, swaps the active view while hidden, then fades back in.
+    private void transitionWithFade(String loadingText, Runnable swapViewAction) {
+        if (isTransitioning || viewContainer == null || loadingOverlay == null) {
+            return;
+        }
+        stopTransitionAnimations();
+        isTransitioning = true;
+
+        loadingLabel.setText(loadingText);
+        loadingLabel.setOpacity(0.0);
+        loadingOverlay.setOpacity(0.0);
+        loadingOverlay.setVisible(true);
+        loadingOverlay.setMouseTransparent(false);
+
+        transitionTimeline = new Timeline(
+                new KeyFrame(Duration.ZERO,
+                        new KeyValue(loadingOverlay.opacityProperty(), 0.0),
+                        new KeyValue(loadingLabel.opacityProperty(), 0.0)),
+                new KeyFrame(Duration.millis(260),
+                        new KeyValue(loadingOverlay.opacityProperty(), 1.0, Interpolator.EASE_IN),
+                        new KeyValue(loadingLabel.opacityProperty(), 1.0, Interpolator.EASE_OUT))
+        );
+        transitionTimeline.setOnFinished(e -> {
+            transitionTimeline = null;
+            // Brief pause so JavaFX paints the black loading frame before heavy view construction
+            transitionPause = new PauseTransition(Duration.millis(80));
+            transitionPause.setOnFinished(ev -> {
+                transitionPause = null;
+                swapViewAction.run();
+                transitionTimeline = new Timeline(
+                        new KeyFrame(Duration.ZERO,
+                                new KeyValue(loadingOverlay.opacityProperty(), 1.0),
+                                new KeyValue(loadingLabel.opacityProperty(), 1.0)),
+                        new KeyFrame(Duration.millis(380),
+                                new KeyValue(loadingOverlay.opacityProperty(), 0.0, Interpolator.EASE_OUT),
+                                new KeyValue(loadingLabel.opacityProperty(), 0.0, Interpolator.EASE_OUT))
+                );
+                transitionTimeline.setOnFinished(done -> finishLoadingOverlay());
+                transitionTimeline.play();
+            });
+            transitionPause.play();
+        });
+        transitionTimeline.play();
+    }
+
+    public boolean isTransitioning() {
+        return isTransitioning;
+    }
+
+    private void finishLoadingOverlay() {
+        transitionTimeline = null;
+        transitionPause = null;
+        isTransitioning = false;
+        if (loadingOverlay != null) {
+            loadingOverlay.setOpacity(0.0);
+            loadingOverlay.setVisible(false);
+            loadingOverlay.setMouseTransparent(true);
+        }
+    }
+
+    private void stopTransitionAnimations() {
+        if (transitionTimeline != null) {
+            transitionTimeline.stop();
+            transitionTimeline = null;
+        }
+        if (transitionPause != null) {
+            transitionPause.stop();
+            transitionPause = null;
+        }
+        isTransitioning = false;
     }
 
     public Player getPlayer() {
