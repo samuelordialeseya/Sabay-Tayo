@@ -1,4 +1,5 @@
 target/
+release/
 *.class
 .idea/
 *.iml

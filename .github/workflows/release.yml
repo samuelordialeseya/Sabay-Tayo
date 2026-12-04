@@ -1,0 +1,125 @@
+name: Build Desktop Releases
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Package JAR and dependencies
+        run: |
+          mvn -B package -DskipTests
+          Copy-Item target/SabayTayoFX-*.jar target/jpackage-input/SabayTayoFX.jar
+
+      - name: Convert app icon to ICO
+        shell: pwsh
+        run: |
+          ffmpeg -y -i src/main/resources/assets/ui/app_icon.png -vf "scale=256:256:force_original_aspect_ratio=decrease,pad=256:256:(ow-iw)/2:(oh-ih)/2:color=0x00000000" target/app_icon.ico
+
+      - name: Build Windows Installer (.exe) and Portable (.zip)
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          jpackage --type app-image `
+            --name "SabayTayo" `
+            --app-version "1.0.0" `
+            --vendor "Team KamSamLiDa" `
+            --description "Sabay Tayo? - A branching bus-ride dialogue game" `
+            --input target/jpackage-input `
+            --main-jar SabayTayoFX.jar `
+            --main-class com.sabaytayo.Main `
+            --icon target/app_icon.ico `
+            --dest dist/portable `
+            --java-options "-Xmx1024m"
+          Compress-Archive -Path dist/portable/SabayTayo -DestinationPath dist/SabayTayo-Windows-Portable.zip -Force
+
+          jpackage --type exe `
+            --name "SabayTayo" `
+            --app-version "1.0.0" `
+            --vendor "Team KamSamLiDa" `
+            --description "Sabay Tayo? - A branching bus-ride dialogue game" `
+            --input target/jpackage-input `
+            --main-jar SabayTayoFX.jar `
+            --main-class com.sabaytayo.Main `
+            --icon target/app_icon.ico `
+            --win-dir-chooser `
+            --win-menu `
+            --win-shortcut `
+            --dest dist `
+            --java-options "-Xmx1024m"
+
+      - name: Upload Windows artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: windows-release
+          path: |
+            dist/SabayTayo-*.exe
+            dist/SabayTayo-Windows-Portable.zip
+
+  build-macos:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Set up JDK 21
+        uses: actions/setup-java@v4
+        with:
+          java-version: '21'
+          distribution: 'temurin'
+          cache: 'maven'
+
+      - name: Package JAR and dependencies
+        run: |
+          mvn -B package -DskipTests
+          cp target/SabayTayoFX-*.jar target/jpackage-input/SabayTayoFX.jar
+
+      - name: Build macOS DMG
+        run: |
+          mkdir -p dist
+          jpackage --type dmg \
+            --name "SabayTayo" \
+            --app-version "1.0.0" \
+            --vendor "Team KamSamLiDa" \
+            --input target/jpackage-input \
+            --main-jar SabayTayoFX.jar \
+            --main-class com.sabaytayo.Main \
+            --dest dist \
+            --java-options "-Xmx1024m"
+
+      - name: Upload macOS artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: macos-release
+          path: dist/SabayTayo-*.dmg
+
+  publish-release:
+    needs: [build-windows, build-macos]
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+
+      - name: Create GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          files: |
+            artifacts/windows-release/*
+            artifacts/macos-release/*
