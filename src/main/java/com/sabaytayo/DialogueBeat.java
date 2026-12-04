@@ -66,9 +66,9 @@ public class DialogueBeat {
         // Check if the line is spoken by the stranger
         if (formatted.startsWith("Stranger: ")) {
             String quote = formatted.substring(10).trim();
-            String strangerName = (stranger != null && stranger.getName() != null && !stranger.getName().isBlank())
-                    ? stranger.getName()
-                    : "Amara";
+            String strangerName = (stranger != null && stranger.getDisplayName() != null && !stranger.getDisplayName().isBlank())
+                    ? stranger.getDisplayName()
+                    : "Stranger";
             return new DialogueBeat(strangerName, quote);
         }
 
@@ -91,7 +91,7 @@ public class DialogueBeat {
 
         String speakerName = (strangerName != null && !strangerName.isBlank())
                 ? strangerName
-                : "Amara";
+                : "Stranger";
         String text = formattedReaction.trim();
 
         // Plain unquoted reaction: either pure description or pure spoken line

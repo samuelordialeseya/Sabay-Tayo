@@ -19,6 +19,11 @@ public class RelationshipStats {
     // Array storing the current values: [Trust, Attraction, Respect, Annoyance]
     private int[] values;
 
+    // S08 climax flags so endings always match the final dialogue that actually played
+    private boolean exchangedInstagram = false;
+    private boolean rodeToLucena = false;
+    private boolean strangerWalkedOut = false;
+
     // Constructor setting the starting values: Trust 40, Attraction 30, Respect 40, Annoyance 10
     public RelationshipStats() {
         this.values = new int[] { 40, 30, 40, 10 };
@@ -68,6 +73,37 @@ public class RelationshipStats {
 
     public int getAnnoyance() {
         return values[ANNOYANCE];
+    }
+
+    public boolean hasExchangedInstagram() {
+        return exchangedInstagram;
+    }
+
+    public void setExchangedInstagram(boolean exchangedInstagram) {
+        this.exchangedInstagram = exchangedInstagram;
+    }
+
+    public boolean hasRiddenToLucena() {
+        return rodeToLucena;
+    }
+
+    public void setRodeToLucena(boolean rodeToLucena) {
+        this.rodeToLucena = rodeToLucena;
+    }
+
+    public boolean hasStrangerWalkedOut() {
+        return strangerWalkedOut;
+    }
+
+    public void setStrangerWalkedOut(boolean strangerWalkedOut) {
+        this.strangerWalkedOut = strangerWalkedOut;
+    }
+
+    // Clears S08 climax flags before re-evaluating the final scene
+    public void resetEndingFlags() {
+        this.exchangedInstagram = false;
+        this.rodeToLucena = false;
+        this.strangerWalkedOut = false;
     }
 
     // Returns a copy of the current stats array

@@ -1,6 +1,8 @@
 package com.sabaytayo;
 
+import java.util.Collections;
 import java.util.HashMap;
+import java.util.Map;
 
 // Assembles and manages the 12-scene dialogue graph for the bus encounter.
 // Uses Option A (micro-beats inside scenes) and a Two-Lane Warm/Cold split & merge.
@@ -51,7 +53,7 @@ public class Encounter {
             "\"Oo nga eh.\" {S_they} gave a brief, polite glance before returning {s_their} attention to the window."
         ));
         s02.addChoice(new SarcasticChoice(
-            "[Sarcastic] \"Parang mas mabilis pa yata kung nilakad na lang natin 'to.\"",
+            "[Sarcastic] \"Parang mas mabilis pa yata kung nilakad lang natin 'to.\"",
             "S03",
             "(Napatingin sa iyo and smiled slightly.) \"Haha, baka nga. Ang bagal talaga ng usad.\"",
             "(Napatingin sa iyo and smiled awkwardly.) \"Ah... okay?\" {S_they} gave a brief look before turning back to the window."
@@ -76,16 +78,16 @@ public class Encounter {
         s03.addDialogueLine("Stranger: Aray! Grabe naman 'yon!");
         s03.addDialogueLine("{S_they} immediately held {s_their} head and frowned. You noticed what happened and wondered how you should react.");
         s03.addChoice(new SincereChoice(
-            "[Sincere] \"Okay ka lang ba? Nasaktan ka ba? Baka nahihilo ka?\"",
+            "[Sincere] \"Okay ka lang? Nasaktan ka ba? Baka nahihilo ka?\"",
             "S04A",
             "\"Oo, okay lang naman. Hindi naman masyadong masakit. Salamat.\" {S_they} gave you a small nod before adjusting {s_their} position.",
-            "\"Oo, okay lang naman. Salamat.\" {S_they} gave a small nod and adjusted {s_their} seat."
+            "\"Oo, okay lang. Salamat.\" {S_they} gave a small nod and adjusted {s_their} seat."
         ));
         s03.addChoice(new SarcasticChoice(
             "[Sarcastic] \"Aray mo! Si kuya driver talaga, may pa-headbang experience pa.\"",
             "S04B",
             "(Napatingin sa iyo at bahagyang natawa.) \"Grabe ka naman! Pero ang lakas nga ng preno.\"",
-            "(Napatingin sa iyo.) \"Hala, grabe ka naman. Masakit kaya.\" {S_they} did not seem particularly amused."
+            "(Napatingin sa iyo.) \"Luh, grabe ka naman. Masakit kaya.\" {S_they} did not seem particularly amused."
         ));
         s03.addChoice(new BluntChoice(
             "[Blunt] \"Uy, Ingat.\"",
@@ -142,7 +144,7 @@ public class Encounter {
             "Hindi naman. Sanay lang sa daan."
         ));
         s05a.addChoice(new BluntChoice(
-            "[Blunt] \"Malayo pa ba bababaan mo?\"",
+            "[Blunt] \"Malayo pa ba 'yung bababaan mo?\"",
             "S06A",
             "Medyo malayo pa. Ikaw, ilang stops ka pa?",
             "Medyo malayo pa."
@@ -155,7 +157,7 @@ public class Encounter {
         s05a.addChoice(new FlirtyChoice(
             "[Flirty] \"At least hindi boring 'yung biyahe ngayon—may nakakausap ako.\"",
             "S06A",
-            "(Bahagyang nagulat.) \"Hala, grabe naman... haha.\" {S_they} looked away, a small smile appearing before turning back to the window.",
+            "(Bahagyang nagulat.) \"Hala, grabe ka naman... haha.\" {S_they} looked away, a small smile appearing before turning back to the window.",
             "(Bahagyang nagulat.) \"Ah... okay.\" {S_they} looked away quietly."
         ));
         scenes.put("S05A", s05a);
@@ -179,7 +181,7 @@ public class Encounter {
         s05b.addChoice(new BluntChoice(
             "[Blunt] \"Malayo pa ba bababaan mo?\"",
             "S06B",
-            "Medyo malayo pa. Ikaw?",
+            "Medyo malayo pa.",
             "\"Medyo malayo pa.\" {S_they} turned right back toward the window."
         ));
         s05b.addChoice(new ContinueChoice(
@@ -200,7 +202,7 @@ public class Encounter {
             "Ah, totoo naman."
         ));
         s06a.addChoice(new SarcasticChoice(
-            "[Sarcastic] \"Oo, parang regular customer na nga ako rito. Kulang na lang may loyalty card.\"",
+            "[Sarcastic] \"Oo, parang regular customer na nga ako rito, eh. Kulang na lang may loyalty card.\"",
             "S07",
             "(Bahagyang natawa.) \"Baka next time may free ride ka na.\"",
             "Haha, siguro nga."
@@ -217,7 +219,7 @@ public class Encounter {
             "You simply nodded and looked outside. {S_they} did not force the conversation to continue and returned {s_their} attention to the road."
         ));
         s06a.addChoice(new FlirtyChoice(
-            "[Flirty] \"Oo, pero mas naging interesting naman 'yung biyahe ngayon.\"",
+            "[Flirty] \"Oo nga, pero mas naging interesting naman 'yung biyahe ngayon.\"",
             "S07",
             "(Napatingin sa iyo.) \"Ah... gano'n ba?\" {S_they} gave a small smile before looking away.",
             "(Napatingin sa iyo.) \"Ah... okay.\" {S_they} glanced away."
@@ -269,7 +271,7 @@ public class Encounter {
             "[Sarcastic] \"Mukhang dito na matatapos 'yung biyahe natin.\"",
             "S08",
             "(Bahagyang napangiti.) \"Oo nga. Buti naman nakarating din.\"",
-            "Oo nga. Buti nakarating din."
+            "Oo nga. Buti naman nakarating din."
         ));
         s07.addChoice(new BluntChoice(
             "[Blunt] \"San Juan na pala. Malapit na akong bumaba.\"",
@@ -285,7 +287,7 @@ public class Encounter {
         s07.addChoice(new FlirtyChoice(
             "[Flirty] \"Sayang naman, bitin 'yung kwentuhan natin.\"",
             "S08",
-            "(Napatingin sa iyo.) \"Ohh...\" {S_they} looked away for a moment, seemingly thinking about what to say next.",
+            "(Napatingin sa iyo.) \"Uhmm...\" {S_they} looked away for a moment, seemingly thinking about what to say next.",
             "(Napatingin sa iyo.) \"Ah... sige.\" {S_they} looked away quietly."
         ));
         scenes.put("S07", s07);
@@ -300,14 +302,20 @@ public class Encounter {
         s08.addDialogueLine("Conductor: Wala na ba? Wala nang bababa?");
         s08.addDialogueLine("The bus finally approached {player}'s stop. {They} stood up and prepared to leave, looking back at {s_them} one last time.");
         s08.addChoice(new SincereChoice(
-            "[Sincere] \"Dito na pala ako! Wait—ano nga pala IG mo?\"",
+            "[Sincere] \"Dito na pala ako! Teka... ano nga pala IG mo?\"",
             "ENDING",
             2,
             "(Natawa nang mahina at kinuha ang phone.) \"Sure! Follow mo na lang ako—ingat ka pauwi!\" {S_they} waved warmly as you stepped off the bus.",
             "\"Ah... sige, ingat ka.\" You gave {s_them} a polite nod before stepping off the bus."
-        ));
+        ) {
+            @Override
+            public void applyEffect(RelationshipStats stats, Momentum momentum) {
+                super.applyEffect(stats, momentum);
+                stats.setExchangedInstagram(true);
+            }
+        });
         s08.addChoice(new SarcasticChoice(
-            "[Sarcastic] \"Dito na 'ko. Huwag ka sanang ma-late bukas!\"",
+            "[Sarcastic] \"Dito na ako. 'Wag ka sanang ma-late bukas, ha?\"",
             "ENDING",
             "(Napairap nang nakangiti.) \"Mas nauna pa akong sumakay sa 'yo. Ingat na lang!\" You smirked and headed toward the exit.",
             "\"Sige. Ingat.\" {S_they} answered briefly as you made your way toward the exit."
@@ -328,10 +336,13 @@ public class Encounter {
 
     // Configures S08 right before entering it so Lovers and Blocked (Option B) play their dedicated sequences.
     public void prepareFinalScene(RelationshipStats stats) {
-        Outcome projected = (stats != null) ? new OutcomeClassifier().classify(stats) : new AcquaintanceOutcome();
+        if (stats != null) {
+            stats.resetEndingFlags();
+        }
 
-        if (projected instanceof BlockedOutcome) {
+        if (stats != null && BlockedOutcome.meetsStatThresholds(stats)) {
             s08Variant = "BLOCKED";
+            stats.setStrangerWalkedOut(true);
             Scene s08 = new Scene("S08");
             s08.addDialogueLine("Conductor: Wala na ba? Wala nang bababa?");
             s08.addDialogueLine("{S_they} didn't wait for you to stand up. {S_they} abruptly grabbed {s_their} bag and stood up first.");
@@ -343,7 +354,7 @@ public class Encounter {
             return;
         }
 
-        if (projected instanceof LoverOutcome) {
+        if (stats != null && LoverOutcome.meetsStatThresholds(stats)) {
             s08Variant = "LOVERS";
             Scene s08 = new Scene("S08");
             s08.addDialogueLine("Conductor: Wala na ba? Wala nang bababa?");
@@ -359,6 +370,12 @@ public class Encounter {
                 @Override
                 public boolean isUnlocked(Momentum momentum) {
                     return true;
+                }
+
+                @Override
+                public void applyEffect(RelationshipStats stats, Momentum momentum) {
+                    super.applyEffect(stats, momentum);
+                    stats.setRodeToLucena(true);
                 }
             });
             scenes.put("S08", s08);
@@ -419,8 +436,8 @@ public class Encounter {
         this.gameOver = gameOver;
     }
 
-    // Returns the full scene map (for testing or future access).
-    public HashMap<String, Scene> getScenes() {
-        return scenes;
+    // Returns an unmodifiable view of the full scene map (for testing or inspection).
+    public Map<String, Scene> getScenes() {
+        return Collections.unmodifiableMap(scenes);
     }
 }

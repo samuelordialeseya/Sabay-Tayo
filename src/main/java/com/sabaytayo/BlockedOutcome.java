@@ -1,19 +1,24 @@
 package com.sabaytayo;
 
-// Highest-priority ending: triggered when annoyance reaches 34 or higher.
+// Highest-priority ending: triggered when annoyance reaches 32+ before S08 and the stranger walks out.
 public class BlockedOutcome extends Outcome {
 
     public BlockedOutcome() {
         super(
             "🚫 Blocked",
             "The conversation grew increasingly uncomfortable, and they stopped trying to engage. \"Excuse me. Dito na ako.\" Sometimes, knowing when to stop is just as important as knowing when to speak.",
-            "Rule: Annoyance >= 34"
+            "Rule: Annoyance >= 32 (Stranger walks out in S08)"
         );
+    }
+
+    // Shared threshold helper so Encounter.prepareFinalScene and BlockedOutcome use the exact same bar.
+    public static boolean meetsStatThresholds(RelationshipStats stats) {
+        return stats.get(RelationshipStats.ANNOYANCE) >= 32;
     }
 
     @Override
     public boolean matches(RelationshipStats stats) {
-        return stats.get(RelationshipStats.ANNOYANCE) >= 34;
+        return stats.hasStrangerWalkedOut() && meetsStatThresholds(stats);
     }
 
     @Override

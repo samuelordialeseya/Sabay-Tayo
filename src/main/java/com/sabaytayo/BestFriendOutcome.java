@@ -1,20 +1,21 @@
 package com.sabaytayo;
 
-// Platonic close-bond ending: requires high trust and respect with low annoyance.
+// Platonic close-bond ending: requires high trust, solid respect, low annoyance, and asking for their IG in S08.
 public class BestFriendOutcome extends Outcome {
 
     public BestFriendOutcome() {
         super(
             "🤝 Best Friends",
             "Although the conversation began awkwardly, you found genuine common ground and swapped Instagrams before hopping off. \"Follow mo na lang ako—ingat ka pauwi!\"",
-            "Rule: Trust >= 60, Respect >= 50, Annoyance < 24"
+            "Rule: Trust >= 60, Respect >= 48, Annoyance < 24 + Asked for IG"
         );
     }
 
     @Override
     public boolean matches(RelationshipStats stats) {
-        return stats.get(RelationshipStats.TRUST) >= 60
-            && stats.get(RelationshipStats.RESPECT) >= 50
+        return stats.hasExchangedInstagram()
+            && stats.get(RelationshipStats.TRUST) >= 60
+            && stats.get(RelationshipStats.RESPECT) >= 48
             && stats.get(RelationshipStats.ANNOYANCE) < 24;
     }
 

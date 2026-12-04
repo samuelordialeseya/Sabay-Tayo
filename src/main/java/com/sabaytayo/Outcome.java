@@ -49,4 +49,9 @@ public abstract class Outcome {
     public boolean playsChimeOnReveal() {
         return false;
     }
+
+    // Optional fade-in duration (in milliseconds) for this ending's background music.
+    public int getEndingBgmFadeInMs() {
+        return 0;
+    }
 }
