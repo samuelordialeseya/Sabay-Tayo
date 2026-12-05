@@ -332,9 +332,9 @@ mvn javafx:run
 
 | Name | Role |
 |---|---|
-| **Lianne Jade B. Magtaas** | Game Design · Dialogue Writing · UI/UX |
-| **Samuel P. Ordiales** | Lead Developer · Architecture · JavaFX |
-| **Danica H. Ramirez** | Asset Production · Story · QA Testing |
+| **Lianne Jade B. Magtaas** | Assets · Story · Project Management |
+| **Samuel P. Ordiales** | Team Lead · Game Design · Architecture |
+| **Danica H. Ramirez** | Lead Developer · QA Testing |
 
 ---
 
