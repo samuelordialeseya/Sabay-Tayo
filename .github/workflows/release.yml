@@ -28,9 +28,37 @@ jobs:
           Copy-Item target/SabayTayoFX-*.jar target/jpackage-input/SabayTayoFX.jar
 
       - name: Convert app icon to ICO
-        shell: pwsh
+        shell: powershell
         run: |
-          ffmpeg -y -i src/main/resources/assets/ui/app_icon.png -vf "scale=256:256:force_original_aspect_ratio=decrease,pad=256:256:(ow-iw)/2:(oh-ih)/2:color=0x00000000" target/app_icon.ico
+          Add-Type -AssemblyName System.Drawing
+          $src = [System.Drawing.Image]::FromFile((Resolve-Path "src/main/resources/assets/ui/app_icon.png"))
+          $bmp = New-Object System.Drawing.Bitmap 256, 256
+          $g = [System.Drawing.Graphics]::FromImage($bmp)
+          $g.InterpolationMode = [System.Drawing.Drawing2D.InterpolationMode]::HighQualityBicubic
+          $g.DrawImage($src, 0, 0, 256, 256)
+          $g.Dispose()
+          $src.Dispose()
+          $ms = New-Object System.IO.MemoryStream
+          $bmp.Save($ms, [System.Drawing.Imaging.ImageFormat]::Png)
+          $bmp.Dispose()
+          $pngBytes = $ms.ToArray()
+          $ms.Dispose()
+          $fs = [System.IO.File]::Create((Join-Path (Resolve-Path "target") "app_icon.ico"))
+          $bw = New-Object System.IO.BinaryWriter $fs
+          $bw.Write([uint16]0)
+          $bw.Write([uint16]1)
+          $bw.Write([uint16]1)
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([byte]0)
+          $bw.Write([uint16]1)
+          $bw.Write([uint16]32)
+          $bw.Write([uint32]$pngBytes.Length)
+          $bw.Write([uint32]22)
+          $bw.Write($pngBytes)
+          $bw.Dispose()
+          $fs.Dispose()
 
       - name: Build Windows Installer (.exe) and Portable (.zip)
         shell: pwsh
