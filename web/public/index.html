@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, interactive-widget=resizes-content" />
+  <meta name="theme-color" content="#140f1c" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Sabay Tayo?" />
+  <meta name="description" content="Sabay Tayo? — A rainy evening, a stranger, and one bus ride that could change everything." />
+  <link rel="manifest" href="/manifest.json" />
+  <link rel="icon" type="image/png" href="/icons/icon-192.png" />
+  <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
+  <title>Sabay Tayo? — A Branching Bus-Ride Dialogue Game</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-root">
+    <!-- ==================== START / MENU SCREEN ==================== -->
+    <section id="screen-start" class="screen screen-active">
+      <div class="bg-cover start-bg" id="start-bg"></div>
+      <div class="bg-vignette"></div>
+
+      <div class="top-right-controls">
+        <button id="btn-start-settings" class="hud-icon-btn lamp-button" type="button" aria-label="Settings" title="Settings">
+          <span class="pixel-lamp" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <!-- Main Menu Panel -->
+      <div id="start-menu-panel" class="start-center-col">
+        <img src="/assets/BACKGROUNDS/logo_sabay_tayo2.webp" alt="Sabay Tayo?" class="start-logo" />
+        <p class="start-tagline">A rainy evening. A stranger. One bus ride that could change everything.</p>
+        <div id="destination-board" class="destination-board pixel-frame" role="group" aria-label="Start game">
+          <button id="btn-start-commute" class="destination-option selected" type="button">
+            <span class="pixel-bus" aria-hidden="true"></span>Start commute
+          </button>
+          <button id="btn-quick-start" class="destination-option" type="button">
+            <span class="pixel-bus" aria-hidden="true"></span>Quick start as Sam
+          </button>
+        </div>
+      </div>
+
+      <!-- Character Setup Panel -->
+      <form id="setup-panel" class="setup-card ticket hidden">
+        <h2 class="title-header setup-title">Commuter Pass</h2>
+
+
+        <div class="setup-field">
+          <label class="field-label" for="input-player-name">YOUR NAME</label>
+          <input id="input-player-name" aria-describedby="setup-error" class="input-field" type="text" maxlength="24" placeholder="Sam" autocomplete="off" />
+        </div>
+
+        <div class="setup-row-2col">
+          <div class="setup-field">
+            <label class="field-label" for="select-player-pronouns">YOUR PRONOUNS</label>
+            <select id="select-player-pronouns" class="input-field select-field">
+              <option value="THEY_THEM" selected>They/Them</option>
+              <option value="HE_HIM">He/Him</option>
+              <option value="SHE_HER">She/Her</option>
+            </select>
+          </div>
+          <div class="setup-field">
+            <label class="field-label" for="select-stranger-pronouns">SEATMATE PRONOUNS</label>
+            <select id="select-stranger-pronouns" class="input-field select-field">
+              <option value="SHE_HER" selected>She/Her</option>
+              <option value="HE_HIM">He/Him</option>
+              <option value="THEY_THEM">They/Them</option>
+            </select>
+          </div>
+        </div>
+
+        <p id="setup-preview" class="preview-text"></p>
+        <p id="setup-error" class="error-text hidden" role="alert"></p>
+
+        <div class="setup-actions ticket-stub">
+          <button id="btn-setup-back" class="commute-menu-btn btn-secondary" type="button">Back</button>
+          <button id="btn-board-bus" class="commute-menu-btn commute-menu-btn-active" type="submit">Board the bus</button>
+          <span class="boarding-stamp" aria-hidden="true">BOARDED</span>
+        </div>
+      </form>
+    </section>
+
+    <!-- ==================== ENCOUNTER / VN SCREEN ==================== -->
+    <section id="screen-encounter" class="screen">
+      <div id="stage-layer" class="stage-layer">
+        <div id="camera-effects" class="camera-effects">
+          <div id="camera-rig" class="camera-rig">
+            <div class="sprite-world">
+              <img id="stage-bg" class="stage-bg" src="/assets/BACKGROUNDS/bg_bus_close-up.webp" alt="" />
+              <div class="stage-vignette"></div>
+
+              <div id="sprite-layer" class="sprite-layer">
+                <div id="slot-conductor" class="sprite-slot slot-conductor hidden">
+                  <img id="sprite-conductor" class="char-sprite" src="/assets/CONDUCTOR/cameo_conductor.webp" alt="Conductor" />
+                </div>
+                <div id="slot-male" class="sprite-slot slot-male hidden">
+                  <img id="sprite-male" class="char-sprite" alt="Player" />
+                </div>
+                <div id="slot-fem" class="sprite-slot slot-fem hidden">
+                  <img id="sprite-fem" class="char-sprite" alt="Stranger" />
+                </div>
+              </div>
+            </div>
+          </div>
+          <div id="cg-scene" class="cg-scene">
+            <img id="cg-backdrop" class="cg-backdrop" alt="" aria-hidden="true" />
+            <img id="cg-main" class="cg-layer" alt="" />
+            <img id="cg-crossfade" class="cg-layer" alt="" aria-hidden="true" />
+          </div>
+        </div>
+
+        <div id="flash-overlay" class="flash-overlay"></div>
+        <div id="fade-overlay" class="fade-overlay"></div>
+      </div>
+
+      <!-- Top HUD -->
+      <div class="encounter-top-bar">
+        <div id="hud-momentum" class="hud-momentum-badge hidden">Momentum: 0 (1.0x)</div>
+
+      </div>
+
+      <!-- Bottom Dialogue Box -->
+      <div id="dialogue-wrapper" class="dialogue-wrapper">
+        <div id="vn-nameplate" class="vn-nameplate pixel-frame hidden">
+          <span id="vn-speaker-label" class="vn-speaker-label"></span>
+        </div>
+        <div id="vn-dialogue-box" class="vn-dialogue-box pixel-frame">
+          <div id="vn-reader" class="vn-reader">
+            <div class="vn-dialogue-body">
+              <p class="vn-dialogue-text"><span id="vn-dialogue-text"></span></p>
+              <span id="vn-next-arrow" class="vn-next-arrow hidden">▼</span>
+            </div>
+            <div id="choices-overlay" class="choices-overlay hidden">
+              <div id="choices-container" class="choices-container"></div>
+            </div>
+          </div>
+          <div class="vn-inline-toolbar">
+            <button id="btn-back" class="vn-inline-btn" type="button">Back</button>
+            <button aria-pressed="false" id="btn-auto" class="vn-inline-btn" type="button">Auto</button>
+            <button id="btn-game-menu" class="vn-inline-btn" type="button" aria-expanded="false" aria-controls="game-menu">Menu</button>
+          </div>
+        </div>
+        <div id="game-menu" class="game-menu pixel-frame hidden">
+          <button id="btn-vn-settings" class="hud-icon-btn" type="button" title="Audio &amp; Settings">Settings</button>
+          <button id="btn-vn-mute" class="hud-icon-btn" type="button">Sound: ON</button>
+          <button id="btn-music" class="vn-inline-btn" type="button">Music: ON</button>
+          <button id="btn-home" class="vn-inline-btn" type="button">Return to title</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== ENDING SCREEN ==================== -->
+    <section id="screen-ending" class="screen">
+      <div id="ending-bg-wrap" class="ending-bg-wrap">
+        <img id="ending-bg-blur" class="ending-cg-blur" alt="" aria-hidden="true" />
+        <img id="ending-cg" class="ending-cg" alt="Ending CG" />
+      </div>
+      <div id="ending-tone-overlay" class="ending-tone-overlay"></div>
+      <div id="ending-dim-overlay" class="ending-dim-overlay"></div>
+      <div id="ending-letterbox-top" class="letterbox-bar letterbox-top"></div>
+      <div id="ending-letterbox-bottom" class="letterbox-bar letterbox-bottom"></div>
+
+      <div class="top-right-controls">
+        <button id="btn-ending-toggle" class="hud-icon-btn hidden" type="button">View artwork</button>
+        <button id="btn-ending-settings" class="hud-icon-btn lamp-button" type="button" aria-label="Settings" title="Settings">
+          <span class="pixel-lamp" aria-hidden="true"></span>
+        </button>
+      </div>
+
+      <button id="ending-cg-prompt" class="cg-continue-pill pixel-frame" type="button">See ride results &#9656;</button>
+
+      <div id="ending-card-wrapper" class="ending-card-wrapper hidden">
+        <div class="ending-card ticket">
+          <div class="ending-ticket-header">
+            <img id="ending-badge" class="ending-badge" alt="" />
+            <h2 id="ending-title" class="title-header ending-title"></h2>
+          </div>
+          <p id="ending-desc" class="sub-header ending-desc"></p>
+
+          <div id="ending-stats-grid" class="stats-grid"></div>
+
+          <div class="ending-actions ticket-stub">
+            <button id="btn-ride-again" class="commute-menu-btn commute-menu-btn-active" type="button">Ride again ↺</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== SETTINGS MODAL ==================== -->
+    <div id="settings-modal" class="settings-modal hidden" role="dialog" aria-modal="true" aria-labelledby="settings-title">
+      <div class="settings-backdrop" id="settings-backdrop"></div>
+      <div class="settings-card pixel-frame">
+        <div class="settings-header">
+          <h2 id="settings-title" class="title-header settings-title">Audio &amp; Settings</h2>
+          <button id="btn-settings-close" class="hud-icon-btn settings-close-btn" type="button" aria-label="Close Settings">✕</button>
+        </div>
+
+
+        <div class="settings-sliders">
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label class="field-label" for="slider-master">MASTER VOLUME</label>
+              <span id="val-master" class="slider-value">100%</span>
+            </div>
+            <input id="slider-master" class="settings-slider" type="range" min="0" max="100" step="1" value="100" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label class="field-label" for="slider-music">MUSIC (BGM)</label>
+              <span id="val-music" class="slider-value">100%</span>
+            </div>
+            <input id="slider-music" class="settings-slider" type="range" min="0" max="100" step="1" value="100" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label class="field-label" for="slider-ambient">RAIN &amp; BUS AMBIENCE</label>
+              <span id="val-ambient" class="slider-value">100%</span>
+            </div>
+            <input id="slider-ambient" class="settings-slider" type="range" min="0" max="100" step="1" value="100" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label class="field-label" for="slider-voice">CHARACTER VOICEOVERS</label>
+              <span id="val-voice" class="slider-value">100%</span>
+            </div>
+            <input id="slider-voice" class="settings-slider" type="range" min="0" max="100" step="1" value="100" />
+          </div>
+
+          <div class="slider-row">
+            <div class="slider-label-row">
+              <label class="field-label" for="slider-sfx">SOUND EFFECTS (SFX)</label>
+              <span id="val-sfx" class="slider-value">100%</span>
+            </div>
+            <input id="slider-sfx" class="settings-slider" type="range" min="0" max="100" step="1" value="100" />
+          </div>
+        </div>
+
+        <div class="settings-toggles">
+          <label class="toggle-row" for="toggle-voice-ducking">
+            <span class="toggle-text">
+              <span class="toggle-title">Voiceover Ducking</span>
+              <span class="toggle-desc">Gently lowers music &amp; rain while characters speak</span>
+            </span>
+            <input id="toggle-voice-ducking" class="settings-checkbox" type="checkbox" checked />
+          </label>
+
+          <label class="toggle-row" for="toggle-mute-all">
+            <span class="toggle-text">
+              <span class="toggle-title">Mute All Audio</span>
+              <span class="toggle-desc">Silences all music, voiceovers, ambience, and SFX</span>
+            </span>
+            <input id="toggle-mute-all" class="settings-checkbox" type="checkbox" />
+          </label>
+        </div>
+
+        <button id="btn-install-pwa" class="commute-menu-btn hidden" type="button">Install game</button>
+        <div class="settings-actions">
+          <button id="btn-settings-reset" class="commute-menu-btn btn-secondary" type="button">RESET DEFAULTS</button>
+          <button id="btn-settings-done" class="commute-menu-btn commute-menu-btn-active" type="button">DONE</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Scene Transition Curtain -->
+    <div id="screen-curtain" class="screen-curtain"></div>
+  </div>
+
+  <script src="/game-data.js"></script>
+  <script src="/app.js"></script>
+</body>
+</html>

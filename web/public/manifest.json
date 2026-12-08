@@ -1,0 +1,24 @@
+{
+  "name": "Sabay Tayo?",
+  "short_name": "Sabay Tayo?",
+  "description": "A rainy evening. A stranger. One bus ride that could change everything.",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#140f1c",
+  "theme_color": "#140f1c",
+  "icons": [
+    {
+      "src": "/icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "/icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}
