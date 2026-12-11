@@ -109,8 +109,6 @@ input {
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   transition: background 0.16s ease, border-color 0.16s ease, transform 0.12s ease;
 }
 
@@ -352,6 +350,7 @@ input {
 .camera-rig {
   transform: translateX(var(--pan, 0%)) scale(var(--zoom, 1));
   transition: transform .18s cubic-bezier(.25, .65, .35, 1);
+  will-change: transform;
 }
 .camera-rig[data-angle="focus_left"] { --pan: 1.25%; --zoom: 1.035; }
 .camera-rig[data-angle="focus_right"] { --pan: -1.25%; --zoom: 1.035; }
@@ -565,7 +564,7 @@ input {
 
 .hud-momentum-badge {
   font-family: "Trebuchet MS", "Segoe UI", sans-serif;
-  background: rgba(26, 20, 36, 0.84);
+  background: rgba(26, 20, 36, 0.94);
   color: #f7dec8;
   font-size: clamp(12px, 1.8vw, 14px);
   font-weight: 700;
@@ -574,8 +573,6 @@ input {
   border-radius: 8px;
   border: 1.5px solid #c87d76;
   border-left-width: 4px;
-  backdrop-filter: blur(8px);
-  -webkit-backdrop-filter: blur(8px);
   box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
 }
 
@@ -658,7 +655,7 @@ input {
   left: 50%;
   bottom: calc(14px + var(--safe-bottom));
   transform: translateX(-50%);
-  width: min(94vw, 940px);
+  width: min(94%, 940px);
   z-index: 35;
   display: flex;
   flex-direction: column;
@@ -713,8 +710,6 @@ input {
   justify-content: space-between;
   gap: 8px;
   cursor: pointer;
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
 }
 
 .vn-dialogue-body {
@@ -809,6 +804,7 @@ input {
   height: 100%;
   object-fit: cover;
   animation: kenBurns 18s ease-in-out infinite alternate;
+  will-change: transform;
 }
 
 @keyframes kenBurns {
@@ -981,9 +977,15 @@ input {
 .settings-backdrop {
   position: absolute;
   inset: 0;
-  background: rgba(8, 5, 14, 0.72);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
+  background: rgba(8, 5, 14, 0.84);
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .settings-backdrop {
+    background: rgba(8, 5, 14, 0.72);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+  }
 }
 
 .settings-card {
@@ -1013,8 +1015,8 @@ input {
 
 .settings-close-btn {
   padding: 6px 11px;
-  min-width: 36px;
-  min-height: 36px;
+  min-width: 44px;
+  min-height: 44px;
   line-height: 1;
 }
 
@@ -1305,10 +1307,16 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   letter-spacing: .02em;
 }
 .commute-menu-btn-active { color: var(--amber); border-color: var(--amber); }
-.hud-icon-btn:hover, .commute-menu-btn:hover, .game-menu button:hover {
-  background: #542b43;
-  color: var(--amber);
-  box-shadow: inset 0 -3px #160f20;
+@media (hover: hover) {
+  .hud-icon-btn:hover, .commute-menu-btn:hover, .game-menu button:hover {
+    background: #542b43;
+    color: var(--amber);
+    box-shadow: inset 0 -3px #160f20;
+  }
+  .lamp-button:hover { background: #693347; }
+  .ticket .commute-menu-btn:hover { background: #552d3a; }
+  .ticket .btn-secondary:hover { background: #f4d6a4; color: #4a242d; }
+  .destination-option:not(.selected):hover { background: #ffffff0f; color: #fff1b9; }
 }
 
 .bg-vignette {
@@ -1400,7 +1408,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   clip-path: polygon(4px 0, 14px 0, 14px 4px, 16px 4px, 16px 7px, 18px 7px,
     18px 17px, 14px 17px, 14px 22px, 4px 22px, 4px 17px, 0 17px, 0 7px, 2px 7px, 2px 4px, 4px 4px);
 }
-.lamp-button:hover { background: #693347; }
 .lamp-button:focus-visible { outline-offset: -6px; }
 
 .ticket {
@@ -1471,9 +1478,7 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .ticket-stub::before { left: -9px; }
 .ticket-stub::after { right: -9px; transform: scaleX(-1); }
 .ticket .commute-menu-btn { background: #713b41; border-color: #8a5050; font-size: 17px; }
-.ticket .commute-menu-btn:hover { background: #552d3a; }
 .ticket .btn-secondary { background: #ffeac1; color: #633840; box-shadow: inset 0 -3px #d3a36e; }
-.ticket .btn-secondary:hover { background: #f4d6a4; color: #4a242d; }
 .ticket .btn-secondary:focus-visible { outline-color: #794650; }
 .boarding-stamp {
   pointer-events: none;
@@ -1514,7 +1519,6 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   min-height: 0;
   max-height: 65dvh;
   gap: 5px;
-  backdrop-filter: none;
 }
 .vn-reader { min-height: 0; overflow: auto; overscroll-behavior: contain; color-scheme: dark; padding-inline: 2px; }
 .vn-dialogue-body { flex: 0 0 auto; min-height: 2.8em; padding-bottom: 3px; }
@@ -1599,12 +1603,12 @@ button:focus-visible, input:focus-visible, select:focus-visible {
   transition: transform .12s steps(2);
 }
 .vn-choice-button:disabled::before { opacity: 0; }
-.vn-choice-button:enabled:is(:hover, :focus-visible, :active) {
+.vn-choice-button:enabled:is(:focus-visible, :active) {
   background: linear-gradient(90deg, #713942, #47263b);
   box-shadow: inset 3px 0 var(--amber);
   transform: none;
 }
-.vn-choice-button:enabled:is(:hover, :focus-visible, :active)::before {
+.vn-choice-button:enabled:is(:focus-visible, :active)::before {
   background: var(--amber);
   opacity: 1;
   transform: translateX(2px);
@@ -1748,3 +1752,134 @@ button:focus-visible, input:focus-visible, select:focus-visible {
 .artwork-only .letterbox-bar, .artwork-only .cg-continue-pill,
 .artwork-only .ending-tone-overlay, .artwork-only #btn-ending-settings { display: none; }
 .artwork-only .ending-cg { object-fit: contain; }
+
+/* ==================== LAYOUT POLISH: MOUSE, SIDEWAYS PHONES, WIDE SCREENS ==================== */
+/* Hover states only where a real pointer exists, so taps don't leave buttons stuck "lit". */
+@media (hover: hover) {
+  .vn-choice-button:enabled:hover {
+    background: linear-gradient(90deg, #713942, #47263b);
+    box-shadow: inset 3px 0 var(--amber);
+    transform: none;
+  }
+  .vn-choice-button:enabled:hover::before {
+    background: var(--amber);
+    opacity: 1;
+    transform: translateX(2px);
+  }
+}
+
+/* Bigger slider thumbs for fingers. */
+@media (pointer: coarse) {
+  .settings-slider { height: 10px; }
+  .settings-slider::-webkit-slider-thumb { width: 28px; height: 28px; }
+  .settings-slider::-moz-range-thumb { width: 28px; height: 28px; }
+}
+
+/* Sideways phones: put Back / Auto / Menu beside the text instead of under it,
+   which gives the characters back a full toolbar row of height. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .vn-dialogue-box { flex-direction: row; align-items: stretch; gap: 8px; }
+  .vn-reader { flex: 1 1 auto; }
+  .vn-inline-toolbar {
+    align-self: flex-end;
+    gap: 0;
+    padding: 0 0 0 6px;
+    border-top: 0;
+    border-left: 1px solid #cb87516e;
+  }
+  #btn-back { margin-right: 0; }
+  .vn-inline-btn { min-width: 48px; padding: 3px 7px; font-size: 15px; }
+  .vn-nameplate.pixel-frame { padding: 5px 12px; }
+  .vn-speaker-label { font-size: 16px; }
+  .vn-dialogue-text { font-size: 16px; }
+  .vn-choice-label { font-size: 15px; }
+  .game-menu { right: 8px; bottom: calc(100% - 4px); }
+}
+
+/* Large desktop screens: let the dialogue box grow with the screen. */
+@media (min-width: 1440px) and (min-height: 760px) and (min-aspect-ratio: 11/10) {
+  .dialogue-wrapper { width: min(94%, 1120px); }
+  .vn-dialogue-box { padding-top: 18px; }
+}
+
+/* Ultrawide desktop windows: keep the scene at 16:9 in the middle, with a soft surround,
+   so faces aren't cropped off the top and bottom of the art. Sideways phones are excluded. */
+@media (min-aspect-ratio: 19/10) and (min-height: 501px) {
+  body { background: radial-gradient(ellipse at 50% 45%, #2b1a31 0%, #140f1c 55%, #09060d 100%); }
+  .app-root {
+    max-width: calc(100dvh * 16 / 9);
+    margin-inline: auto;
+    box-shadow: 0 0 0 1px #3a253f, 0 0 90px 12px #000000b3;
+  }
+}
+
+/* Upright phones & tall windows: size the bus scene to the screen WIDTH so both seated
+   characters are always fully visible, and sit it on the dialogue box. The empty space
+   above is filled with a soft, blurred copy of the bus interior.
+   Numbers come from the art: seated sprites (incl. their visible pixels) span 23.1%–76.2%
+   of the scene width (~0.53); seated sprite height is 68% of a 43:24 scene (~0.38 of width). */
+@media (max-aspect-ratio: 11/10) {
+  .stage-layer::before {
+    content: "";
+    position: absolute;
+    inset: -24px;
+    background: inherit;
+    filter: blur(18px) brightness(.4) saturate(.85);
+  }
+  .stage-layer::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background: linear-gradient(#140f1c 0%, #140f1ccc 25%, transparent 60%);
+    pointer-events: none;
+  }
+  .camera-effects { z-index: 1; }
+  .sprite-world {
+    top: auto;
+    bottom: 0;
+    width: min(calc((100cqw - 20px) / .54), calc((100cqh - 12px) / .38));
+    height: auto;
+    aspect-ratio: 43 / 24;
+    transform: translateX(-50%);
+  }
+  .stage-bg {
+    -webkit-mask-image: linear-gradient(transparent, #000 24%);
+    mask-image: linear-gradient(transparent, #000 24%);
+  }
+  .stage-vignette { background: radial-gradient(circle at 50% 60%, transparent 45%, rgba(10, 6, 18, .4) 100%); }
+  /* Zoom from the floor so the characters stay seated on the dialogue box during camera moves. */
+  .camera-rig { transform-origin: 50% 100%; }
+  /* The conductor stands in the aisle to the left: pull the camera back a little so all three fit. */
+  .camera-rig:has(.with-conductor) { --zoom: .82; --pan: 9.6%; }
+}
+
+/* Sideways phones: the dialogue box floats over the bottom of the screen, so size the scene to
+   the space ABOVE it (the app keeps --dialogue-height up to date) and seat the characters on the
+   box. Any space left at the sides is filled with the same soft, darkened bus interior. */
+@media (orientation: landscape) and (max-height: 500px) {
+  .stage-layer::before {
+    content: "";
+    position: absolute;
+    inset: -24px;
+    background: inherit;
+    filter: blur(18px) brightness(.4) saturate(.85);
+  }
+  .camera-effects { z-index: 1; }
+  .sprite-world {
+    top: auto;
+    bottom: calc(var(--dialogue-height, 0px) + max(4px, var(--safe-bottom)) - 2px);
+    width: min(max(102cqw, 183cqh), calc((100cqh - var(--dialogue-height, 0px) - 14px) / .38));
+    transform: translateX(-50%);
+    transition: width .22s ease, bottom .22s ease;
+  }
+  .stage-bg {
+    -webkit-mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+    mask-image: linear-gradient(90deg, transparent, #000 7%, #000 93%, transparent);
+  }
+  .camera-rig { transform-origin: 50% 100%; }
+  /* The standing conductor is drawn taller than the seated pair; keep the cap on screen. */
+  .slot-conductor { height: 64%; }
+}
+@media (orientation: landscape) and (max-height: 500px) and (prefers-reduced-motion: reduce) {
+  .sprite-world { transition: none; }
+}

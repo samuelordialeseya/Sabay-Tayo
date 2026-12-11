@@ -1,4 +1,4 @@
-const SHELL = 'sabay-tayo-shell-v10';
+const SHELL = 'sabay-tayo-shell-v11';
 const ASSETS = 'sabay-tayo-assets';
 const APP_SHELL = ['/', '/index.html', '/styles.css', '/game-data.js', '/app.js',
   '/manifest.json', '/assets/fonts/bitcount-prop-single.woff2', '/icons/icon-192.png', '/icons/icon-512.png', '/icons/apple-touch-icon.png'];
