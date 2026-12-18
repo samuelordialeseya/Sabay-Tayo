@@ -345,18 +345,23 @@ select:focus-visible {
 }
 
 .start-logo {
+  position: relative;
+  z-index: 1;
   width: min(100%, 460px);
   max-height: 30dvh;
   object-fit: contain;
-  filter: drop-shadow(0 10px 0 #190e2260) drop-shadow(0 16px 24px #100816);
+  filter: drop-shadow(0 4px 8px rgba(10, 5, 16, 0.45));
 }
 
 .start-tagline {
-  margin: 0;
+  position: relative;
+  z-index: 2;
+  margin: 2px 0 0;
   color: #ffe8c2;
-  font: italic clamp(15px, 1.9vw, 19px)/1.42 var(--serif);
-  text-shadow: 0 2px 8px rgba(10, 5, 16, 0.95);
-  max-width: 36ch;
+  font: italic clamp(15px, 1.9vw, 19px)/1.45 var(--serif);
+  text-shadow: 0 2px 6px rgba(10, 5, 16, 0.85);
+  max-width: 38ch;
+  text-wrap: balance;
 }
 
 .destination-board {
@@ -2817,17 +2822,18 @@ dialog::backdrop {
 /* ==================== REDUCED MOTION (OS & IN-APP PREF) ==================== */
 /* ==================== ABOUT US MODAL ==================== */
 .about-card {
-  width: min(92vw, 520px);
+  width: min(92vw, 560px);
 }
 
 .about-body {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
+  overflow-x: hidden;
   display: flex;
   flex-direction: column;
   gap: 16px;
-  padding: 4px 2px;
+  padding: 4px 4px 8px;
 }
 
 .about-message-box {
@@ -2842,8 +2848,12 @@ dialog::backdrop {
 .about-message-text,
 .about-thanks-text {
   margin: 0;
-  font: 400 14.5px/1.6 Georgia, serif;
+  font: 400 14.5px/1.62 Georgia, serif;
   color: var(--ink-cream);
+  white-space: normal;
+  overflow-wrap: break-word;
+  word-break: normal;
+  text-wrap: pretty;
 }
 
 .about-message-text strong,
@@ -2870,21 +2880,24 @@ dialog::backdrop {
 .team-member {
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 3px;
   padding: 10px 14px;
   background: rgba(16, 8, 22, 0.55);
   border: 1px solid rgba(244, 190, 88, 0.22);
 }
 
 .team-name {
-  font: 500 15px/1.25 var(--display);
+  font: 500 15px/1.3 var(--display);
   color: var(--ink-cream);
   letter-spacing: 0.03em;
+  overflow-wrap: break-word;
 }
 
 .team-role {
-  font: italic 13px/1.35 Georgia, serif;
-  color: rgba(255, 232, 194, 0.78);
+  font: italic 13.5px/1.4 Georgia, serif;
+  color: rgba(255, 232, 194, 0.82);
+  overflow-wrap: break-word;
+  text-wrap: pretty;
 }
 
 .about-actions {
