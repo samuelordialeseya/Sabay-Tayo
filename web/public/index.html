@@ -26,6 +26,9 @@
       <div class="start-rain" aria-hidden="true"></div>
 
       <div class="top-right-controls">
+        <button id="btn-start-about" class="hud-icon-btn about-trigger-btn" type="button" aria-label="About us" title="About us">
+          <span class="pixel-info-icon" aria-hidden="true">i</span>
+        </button>
         <button id="btn-start-settings" class="hud-icon-btn settings-trigger-btn" type="button" aria-label="Settings" title="Settings">
           <span class="pixel-gear" aria-hidden="true"></span><span class="hud-btn-label">Settings</span>
         </button>
@@ -52,7 +55,6 @@
             <span class="pixel-bus" aria-hidden="true"></span><span>Settings</span>
           </button>
         </div>
-        <p class="start-footer">Manila → Lucena · Offline-ready visual novel</p>
       </div>
 
       <!-- Character Setup Panel -->
@@ -441,6 +443,52 @@
           <button id="btn-stampbook-preview-close" class="hud-icon-btn dialog-close-btn stampbook-preview-close" type="button" aria-label="Close artwork preview">✕</button>
           <img id="stampbook-preview-img" class="stampbook-preview-img" src="data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBRAA7" alt="" />
           <p id="stampbook-preview-caption" class="stampbook-preview-caption"></p>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- ==================== ABOUT US MODAL ==================== -->
+    <dialog id="about-modal" class="game-dialog about-dialog" closedby="any" aria-labelledby="about-title">
+      <div class="dialog-card pixel-frame about-card">
+        <div class="dialog-header">
+          <h1 id="about-title" class="title-header dialog-title">About Us</h1>
+          <button id="btn-about-close" class="hud-icon-btn dialog-close-btn" type="button" aria-label="Close About Us">✕</button>
+        </div>
+        <div class="about-body">
+          <section class="about-message-box">
+            <span class="field-label">A MESSAGE FROM OUR TEAM</span>
+            <p class="about-message-text">
+              Thanks for riding along with <strong>Sabay Tayo?</strong> — a small story about the conversations we almost didn't have, built out of our love for Philippine commute culture and way too many late nights. We hope at least one ending made you smile.
+            </p>
+          </section>
+
+          <section class="about-section">
+            <span class="field-label">TEAM KAMSAMLIDA</span>
+            <ul class="team-list">
+              <li class="team-member">
+                <span class="team-name">Lianne Jade B. Magtaas</span>
+                <span class="team-role">Assets · Story · Project Management</span>
+              </li>
+              <li class="team-member">
+                <span class="team-name">Samuel P. Ordiales</span>
+                <span class="team-role">Team Lead · Game Design · Architecture</span>
+              </li>
+              <li class="team-member">
+                <span class="team-name">Danica H. Ramirez</span>
+                <span class="team-role">Lead Developer · QA Testing</span>
+              </li>
+            </ul>
+          </section>
+
+          <section class="about-section">
+            <span class="field-label">SPECIAL THANKS</span>
+            <p class="about-thanks-text">
+              To <strong>Ma'am Fatima Marie Agdon</strong> for guiding us through OOP, and to everyone who shared a ride, tested a route, or sent this to a friend. Music by Kevin MacLeod (CC BY 4.0) &amp; <em>Closer</em> by GEHLEE.
+            </p>
+          </section>
+        </div>
+        <div class="about-actions">
+          <button id="btn-about-done" class="commute-menu-btn commute-menu-btn-active" type="button">Close</button>
         </div>
       </div>
     </dialog>

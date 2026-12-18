@@ -2602,6 +2602,22 @@
       });
     });
 
+    // About Us modal
+    const openAboutModal = () => {
+      audio.unlock();
+      audio.playSfx(D.SFX.CLICK, 0.28);
+      const modal = $('about-modal');
+      if (modal && !modal.open) modal.showModal();
+    };
+    const closeAboutModal = () => {
+      audio.playSfx(D.SFX.CLICK, 0.25);
+      const modal = $('about-modal');
+      if (modal && modal.open) modal.close();
+    };
+    $('btn-start-about')?.addEventListener('click', openAboutModal);
+    $('btn-about-close')?.addEventListener('click', closeAboutModal);
+    $('btn-about-done')?.addEventListener('click', closeAboutModal);
+
     // Settings triggers & controls
     ['btn-start-settings', 'btn-vn-settings', 'btn-ending-settings'].forEach((id) => {
       $(id)?.addEventListener('click', openSettingsModal);

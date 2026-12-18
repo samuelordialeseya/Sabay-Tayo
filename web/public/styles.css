@@ -223,6 +223,26 @@ select:focus-visible {
   z-index: 60;
 }
 
+.about-trigger-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 40px;
+  min-height: 40px;
+  padding: 7px 11px;
+}
+
+.pixel-info-icon {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  border: 2px solid currentColor;
+  font: 600 13px/1 var(--display);
+  letter-spacing: 0;
+}
+
 .settings-trigger-btn {
   display: inline-flex;
   align-items: center;
@@ -2795,6 +2815,89 @@ dialog::backdrop {
 }
 
 /* ==================== REDUCED MOTION (OS & IN-APP PREF) ==================== */
+/* ==================== ABOUT US MODAL ==================== */
+.about-card {
+  width: min(92vw, 520px);
+}
+
+.about-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  padding: 4px 2px;
+}
+
+.about-message-box {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 14px 16px;
+  background: rgba(244, 190, 88, 0.09);
+  border: 1px solid rgba(244, 190, 88, 0.34);
+}
+
+.about-message-text,
+.about-thanks-text {
+  margin: 0;
+  font: 400 14.5px/1.6 Georgia, serif;
+  color: var(--ink-cream);
+}
+
+.about-message-text strong,
+.about-thanks-text strong {
+  color: var(--accent-gold);
+  font-weight: 600;
+}
+
+.about-section {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.team-list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.team-member {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 14px;
+  background: rgba(16, 8, 22, 0.55);
+  border: 1px solid rgba(244, 190, 88, 0.22);
+}
+
+.team-name {
+  font: 500 15px/1.25 var(--display);
+  color: var(--ink-cream);
+  letter-spacing: 0.03em;
+}
+
+.team-role {
+  font: italic 13px/1.35 Georgia, serif;
+  color: rgba(255, 232, 194, 0.78);
+}
+
+.about-actions {
+  display: flex;
+  justify-content: flex-end;
+  padding-top: 12px;
+  border-top: 1px solid rgba(244, 190, 88, 0.22);
+}
+
+.about-actions .commute-menu-btn {
+  min-width: 120px;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
