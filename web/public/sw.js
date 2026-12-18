@@ -1,4 +1,4 @@
-const SHELL = 'sabay-tayo-shell-v15';
+const SHELL = 'sabay-tayo-shell-v16';
 const ASSETS = 'sabay-tayo-assets';
 const APP_SHELL = [
   '/index.html',

@@ -2802,7 +2802,7 @@ dialog::backdrop {
   }
 }
 
-@media (min-aspect-ratio: 19/10) and (min-height: 501px) {
+@media (min-aspect-ratio: 24/10) and (min-height: 501px) {
   body {
     background: radial-gradient(ellipse at 50% 45%, #2b1a31 0%, #140f1c 55%, #09060d 100%);
   }

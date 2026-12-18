@@ -2614,7 +2614,10 @@
       const modal = $('about-modal');
       if (modal && modal.open) modal.close();
     };
-    $('btn-start-about')?.addEventListener('click', openAboutModal);
+    $('btn-start-about')?.addEventListener('click', () => {
+      selectDestination($('btn-start-about'));
+      openAboutModal();
+    });
     $('btn-about-close')?.addEventListener('click', closeAboutModal);
     $('btn-about-done')?.addEventListener('click', closeAboutModal);
 
