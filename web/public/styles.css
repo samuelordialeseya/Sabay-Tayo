@@ -272,7 +272,7 @@ select:focus-visible {
 /* Subtle diagonal rainy-evening streaks */
 .start-rain {
   position: absolute;
-  inset: -40% -20%;
+  inset: -12% 0;
   z-index: 3;
   pointer-events: none;
   opacity: 0.22;
@@ -292,6 +292,12 @@ select:focus-visible {
   background-size: 160px 160px, 240px 240px;
   animation: eveningRain 1.35s linear infinite;
   will-change: transform;
+  contain: strict;
+}
+
+.screen:not(.screen-active) .start-rain,
+.screen:not(.screen-active) .ending-cg {
+  animation-play-state: paused;
 }
 
 @keyframes eveningRain {
@@ -686,17 +692,19 @@ select:focus-visible {
 }
 
 .camera-rig {
-  transform: translateX(var(--pan, 0%)) scale(var(--zoom, 1));
-  transition: transform 0.18s cubic-bezier(0.25, 0.65, 0.35, 1);
+  transform: translate3d(var(--pan, 0%), 0, 0) scale(var(--zoom, 1));
+  transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform;
 }
 
-.camera-rig[data-angle="focus_left"] { --pan: 1.25%; --zoom: 1.035; }
-.camera-rig[data-angle="focus_right"] { --pan: -1.25%; --zoom: 1.035; }
-.camera-rig[data-angle="window_pan"] { --pan: -1%; --zoom: 1.025; }
-.camera-rig[data-angle="dramatic_zoom"] { --zoom: 1.045; }
+/* Keep dialogue framing steady and concise; reserve zoom only for dramatic beats */
+.camera-rig[data-angle="focus_left"],
+.camera-rig[data-angle="focus_right"],
+.camera-rig[data-angle="window_pan"] { --pan: 0%; --zoom: 1; }
+.camera-rig[data-angle="dramatic_zoom"] { --pan: 0%; --zoom: 1.03; }
 .camera-rig.instant,
-.cg-scene.instant { transition: none; }
+.cg-scene.instant,
+.cg-scene.instant .cg-layer { transition: none; }
 
 /* Sprite anchors are percentages of the painted seats, in the same coordinate system as the art. */
 .sprite-world {
@@ -705,7 +713,7 @@ select:focus-visible {
   top: calc(50% - var(--shot-lift, 0px));
   width: max(102cqw, 183cqh);
   aspect-ratio: 43 / 24;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-50%, -50%, 0);
 }
 
 .stage-bg {
@@ -713,7 +721,6 @@ select:focus-visible {
   inset: 0;
   width: 100%;
   height: 100%;
-  filter: brightness(0.90) contrast(1.06) saturate(0.96);
   pointer-events: none;
 }
 
@@ -763,41 +770,35 @@ select:focus-visible {
   width: auto;
   max-width: none;
   object-fit: contain;
-  filter: drop-shadow(0 8px 20px rgba(8, 4, 14, 0.52));
-  transition: filter 0.07s ease;
+  opacity: 0.94;
+  transition: opacity 0.14s ease;
+  will-change: opacity;
 }
 
 .sprite-slot.speaking .char-sprite {
-  filter: brightness(1.03) drop-shadow(0 8px 22px rgba(8, 4, 14, 0.58));
+  opacity: 1;
 }
 
 .sprite-slot.listening .char-sprite {
-  filter: brightness(0.82) drop-shadow(0 8px 18px rgba(8, 4, 14, 0.48));
+  opacity: 0.76;
 }
 
 .sprite-slot.narrating .char-sprite {
-  filter: brightness(0.93) drop-shadow(0 8px 18px rgba(8, 4, 14, 0.5));
+  opacity: 0.92;
 }
 
 .cg-scene {
   opacity: 0;
   pointer-events: none;
-  transition: opacity 0.07s ease-out;
+  background: radial-gradient(ellipse at 50% 45%, #241326 0%, #100814 78%, #09050c 100%);
+  transition: opacity 0.16s ease-out;
+  will-change: opacity;
 }
 
 .cg-scene.visible { opacity: 1; }
-#cg-crossfade { opacity: 0; }
 
 .cg-backdrop {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(22px) brightness(0.42);
-  transform: scale(1.12);
-  z-index: 7;
-  pointer-events: none;
+  display: none;
 }
 
 .cg-layer {
@@ -807,7 +808,15 @@ select:focus-visible {
   height: 100%;
   object-fit: cover;
   z-index: 8;
+  opacity: 0;
   pointer-events: none;
+  transition: opacity 0.16s ease-out;
+  will-change: opacity;
+}
+
+.cg-layer.cg-active {
+  opacity: 1;
+  z-index: 9;
 }
 
 .flash-overlay {
@@ -1286,14 +1295,7 @@ select:focus-visible {
 }
 
 .ending-cg-blur {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  filter: blur(22px) brightness(0.42);
-  transform: scale(1.12);
-  pointer-events: none;
+  display: none;
 }
 
 .ending-cg {
@@ -2300,9 +2302,8 @@ dialog::backdrop {
   .stage-layer::before {
     content: "";
     position: absolute;
-    inset: -24px;
-    background: inherit;
-    filter: blur(18px) brightness(0.4) saturate(0.85);
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 42%, #2b1424 0%, #140a16 74%, #0b0610 100%);
   }
 
   .stage-layer::after {
@@ -2593,9 +2594,8 @@ dialog::backdrop {
   .stage-layer::before {
     content: "";
     position: absolute;
-    inset: -24px;
-    background: inherit;
-    filter: blur(18px) brightness(0.4) saturate(0.85);
+    inset: 0;
+    background: radial-gradient(ellipse at 50% 42%, #2b1424 0%, #140a16 74%, #0b0610 100%);
   }
 
   .camera-effects { z-index: 1; }

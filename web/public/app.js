@@ -1132,6 +1132,7 @@
 
   let requestedCg = null;
   let cgRequest = 0;
+  let activeCgId = 'cg-main';
 
   const stagedImages = new Map();
 
@@ -1154,13 +1155,14 @@
     }
     stagedImages.delete(url);
     stagedImages.set(url, asset);
-    if (stagedImages.size > 12) stagedImages.delete(stagedImages.keys().next().value);
+    if (stagedImages.size > 40) stagedImages.delete(stagedImages.keys().next().value);
     return asset;
   }
 
   function primeUpcomingCue(cue) {
     if (!cue) return;
     const urls = cue.cg ? [cue.cg] : [
+      cue.wide ? D.BG.WIDE : D.BG.CLOSEUP,
       cue.showMale && (D.MALE_SPRITES[cue.maleMood] || D.MALE_SPRITES.neutral),
       cue.showFem && resolveFemSpriteUrl(cue.femMood, false)
     ];
@@ -1178,18 +1180,19 @@
     sprite.src = url;
   }
 
+  // Double-buffered ping-pong CG crossfade: zero 1-frame flash, pure GPU opacity.
   async function showStageIllustration(url, immediate) {
     if (!immediate && requestedCg === url) return;
     requestedCg = url;
     const request = ++cgRequest;
     const scene = $('cg-scene');
-    const current = $('cg-main');
-    const outgoing = $('cg-crossfade');
     const motion = !immediate && !isReducedMotion();
 
     scene.classList.toggle('instant', !motion);
     if (!url) {
       scene.classList.remove('visible');
+      $('cg-main').classList.remove('cg-active');
+      $('cg-crossfade').classList.remove('cg-active');
       return;
     }
 
@@ -1201,24 +1204,35 @@
       scene.classList.remove('visible');
       return;
     }
-    const { image } = asset;
 
-    const dissolve = motion && scene.classList.contains('visible') && current.src !== image.src;
-    outgoing.getAnimations().forEach(animation => animation.cancel());
-    if (dissolve) {
-      outgoing.dataset.framing = current.dataset.framing;
-      outgoing.src = current.src;
-      outgoing.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 65, easing: 'ease-out' });
+    const activeEl = $(activeCgId);
+    const nextId = activeCgId === 'cg-main' ? 'cg-crossfade' : 'cg-main';
+    const nextEl = $(nextId);
+
+    // Same illustration already displayed cleanly
+    if (scene.classList.contains('visible') && activeEl.classList.contains('cg-active') && activeEl.dataset.cgUrl === url) {
+      return;
     }
-    current.dataset.framing = portraitFraming.get(url) || 'full';
-    current.getAnimations().forEach(animation => animation.cancel());
-    current.src = image.src;
-    if (motion && current.dataset.framing === 'window') {
-      current.animate([{ transform: 'scale(1.025) translateX(.5%)' }, { transform: 'scale(1.045) translateX(-.5%)' }],
-        { duration: 3000, easing: 'ease-in-out', fill: 'both' });
+
+    const framing = portraitFraming.get(url) || 'full';
+    nextEl.dataset.framing = framing;
+    nextEl.dataset.cgUrl = url;
+    if (nextEl.getAttribute('src') !== asset.image.src) {
+      nextEl.src = asset.image.src;
+      if (!nextEl.complete) {
+        try { await nextEl.decode(); } catch {}
+        if (request !== cgRequest) return;
+      }
     }
-    $('cg-backdrop').src = image.src;
-    scene.classList.add('visible');
+
+    // Commit swap on next animation frame so GPU compositor crossfades cleanly
+    requestAnimationFrame(() => {
+      if (request !== cgRequest) return;
+      nextEl.classList.add('cg-active');
+      activeEl.classList.remove('cg-active');
+      activeCgId = nextId;
+      scene.classList.add('visible');
+    });
   }
 
   function applyStageCue(cue, beat, restoring) {
@@ -1384,7 +1398,7 @@
     document.querySelectorAll('#screen-encounter [class*="fx-"]').forEach(el => {
       for (const cls of [...el.classList]) if (cls.startsWith('fx-')) el.classList.remove(cls);
     });
-    if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
+    if (typingTimer) { cancelAnimationFrame(typingTimer); typingTimer = null; }
     if (autoTimer) { clearTimeout(autoTimer); autoTimer = null; }
     if (skipTimer) { clearTimeout(skipTimer); skipTimer = null; }
     isTyping = false;
@@ -1432,13 +1446,18 @@
     $('btn-back').disabled = state.history.length === 0;
     applyStageCue(cue, beat, restoring);
 
-    const nextCue = state.cues[state.beatIndex + 1];
-    if (nextCue) {
-      primeUpcomingCue(nextCue);
-    } else {
+    // Preload up to 3 beats ahead + next scene opener so CGs/sprites never stall
+    for (let ahead = 1; ahead <= 3; ahead++) {
+      const upcoming = state.cues[state.beatIndex + ahead];
+      if (upcoming) primeUpcomingCue(upcoming);
+    }
+    if (state.beatIndex + 2 >= state.cues.length) {
       let nextScene = state.pendingNextSceneId || D.SCENES[state.sceneId].autoContinue;
       if (nextScene === 'S04_DONE') nextScene = state.momentum >= 0 ? 'S05A' : 'S05B';
-      if (D.SCENES[nextScene]) primeUpcomingCue(D.getSceneBeatCue(nextScene, 0, state.momentum, state.s08Variant));
+      if (D.SCENES[nextScene]) {
+        primeUpcomingCue(D.getSceneBeatCue(nextScene, 0, state.momentum, state.s08Variant));
+        primeUpcomingCue(D.getSceneBeatCue(nextScene, 1, state.momentum, state.s08Variant));
+      }
     }
 
     // Nameplate
@@ -1483,22 +1502,39 @@
       return;
     }
 
-    typingTimer = setInterval(() => {
-      if (document.hidden || inputPaused()) return;
-      typingPos += 1;
-      textEl.textContent = typingFullText.slice(0, typingPos);
-      if (prefs.typeBlip && typingPos % 3 === 0) {
-        const ch = typingFullText[typingPos - 1];
-        if (ch && /\S/.test(ch)) audio.playSfx(D.SFX.BLIP, 0.14);
+    let lastFrameTime = performance.now();
+    let elapsedMs = 0;
+    const stepTypewriter = (now) => {
+      if (!isTyping) return;
+      if (document.hidden || inputPaused()) {
+        lastFrameTime = now;
+        typingTimer = requestAnimationFrame(stepTypewriter);
+        return;
       }
-      if (typingPos >= typingFullText.length) {
-        finishTyping();
+      elapsedMs += Math.min(now - lastFrameTime, 100);
+      lastFrameTime = now;
+      const charsToAdd = Math.floor(elapsedMs / intervalMs);
+      if (charsToAdd > 0) {
+        elapsedMs -= charsToAdd * intervalMs;
+        const prevPos = typingPos;
+        typingPos = Math.min(typingFullText.length, typingPos + charsToAdd);
+        textEl.textContent = typingFullText.slice(0, typingPos);
+        if (prefs.typeBlip && Math.floor(typingPos / 3) > Math.floor(prevPos / 3)) {
+          const ch = typingFullText[typingPos - 1];
+          if (ch && /\S/.test(ch)) audio.playSfx(D.SFX.BLIP, 0.14);
+        }
+        if (typingPos >= typingFullText.length) {
+          finishTyping();
+          return;
+        }
       }
-    }, intervalMs);
+      typingTimer = requestAnimationFrame(stepTypewriter);
+    };
+    typingTimer = requestAnimationFrame(stepTypewriter);
   }
 
   function finishTyping() {
-    if (typingTimer) { clearInterval(typingTimer); typingTimer = null; }
+    if (typingTimer) { cancelAnimationFrame(typingTimer); typingTimer = null; }
     isTyping = false;
     $('vn-dialogue-text').textContent = typingFullText;
     $('vn-next-arrow').classList.remove('hidden');
@@ -2425,8 +2461,8 @@
     window.addEventListener('pagehide', () => audio.handleVisibilityHidden());
     document.addEventListener('fullscreenchange', syncFullscreenButton);
 
-    // Preload opening sequence
-    for (const illustration of [D.CG.BUS_STOP_WAIT, D.CG.BUS_STOP_WAIT1, D.CG.BOARDING, D.CG.ASK_SEAT]) {
+    // Preload opening sequence + both bus backgrounds
+    for (const illustration of [D.BG.CLOSEUP, D.BG.WIDE, D.CG.BUS_STOP_WAIT, D.CG.BUS_STOP_WAIT1, D.CG.BOARDING, D.CG.ASK_SEAT]) {
       prepareStageImage(illustration);
     }
 
