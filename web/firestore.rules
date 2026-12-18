@@ -1,0 +1,184 @@
+rules_version = '2';
+
+// ===============================================================
+// Assumed Data Model
+// ===============================================================
+//
+// This security rules file assumes the following data structure
+// for the Sabay Tayo PWA (sabay-tayo-game):
+//
+// Collection: stats
+// Document ID: global (singleton aggregate telemetry document)
+// Access:
+//   - Clients are unauthenticated visitors on Firebase Hosting.
+//   - Clients NEVER read or delete stats (viewed only in Firebase Console).
+//   - Clients may only initialize (0 or 1) or atomically increment (+1)
+//     the allowed integer counters.
+// Fields (all optional on first merge-create, strictly schema-bound):
+//   - totalVisitors: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//   - totalSessions: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//   - totalRidesStarted: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//   - totalRidesCompleted: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//   - endings: map (optional, max 5 keys, allowed keys ONLY):
+//       - BLOCKED: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//       - LOVERS: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//       - BEST_FRIENDS: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//       - RIVALS: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//       - ACQUAINTANCES: int (>= 0; create: 0 or 1; update: unchanged or +1)
+//
+// All other collections, documents, and subcollections are denied by default.
+//
+// ===============================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+
+    function hasOnlyAllowedFields(data, fields) {
+      return data.keys().hasOnly(fields);
+    }
+
+    function isValidMap(mapData, allowedKeys, maxSize) {
+      return mapData is map &&
+             mapData.keys().hasOnly(allowedKeys) &&
+             mapData.keys().size() <= maxSize;
+    }
+
+    function isValidOptionalCounter(mapData, field) {
+      return !(field in mapData) ||
+             (mapData[field] is int && mapData[field] >= 0);
+    }
+
+    function isValidInitialCounter(mapData, field) {
+      return !(field in mapData) ||
+             (mapData[field] is int && (mapData[field] == 0 || mapData[field] == 1));
+    }
+
+    function isValidNewIncrementCounter(mapData, field) {
+      return !(field in mapData) ||
+             (mapData[field] is int && mapData[field] == 1);
+    }
+
+    function isValidCounterTransition(newMap, oldMap, field) {
+      return (!(field in oldMap) && !(field in newMap)) ||
+             (!(field in oldMap) && (field in newMap) &&
+               newMap[field] is int && newMap[field] == 1) ||
+             ((field in oldMap) && (field in newMap) &&
+               oldMap[field] is int && newMap[field] is int &&
+               (newMap[field] == oldMap[field] || newMap[field] == oldMap[field] + 1));
+    }
+
+    // ===============================================================
+    // Domain Validators (Used in BOTH create and update)
+    // ===============================================================
+
+    function allowedStatsFields() {
+      return [
+        'totalVisitors',
+        'totalSessions',
+        'totalRidesStarted',
+        'totalRidesCompleted',
+        'endings'
+      ];
+    }
+
+    function allowedEndingKeys() {
+      return [
+        'BLOCKED',
+        'LOVERS',
+        'BEST_FRIENDS',
+        'RIVALS',
+        'ACQUAINTANCES'
+      ];
+    }
+
+    function isValidEndingsMap(data) {
+      return !('endings' in data) || (
+        isValidMap(data.endings, allowedEndingKeys(), 5) &&
+        isValidOptionalCounter(data.endings, 'BLOCKED') &&
+        isValidOptionalCounter(data.endings, 'LOVERS') &&
+        isValidOptionalCounter(data.endings, 'BEST_FRIENDS') &&
+        isValidOptionalCounter(data.endings, 'RIVALS') &&
+        isValidOptionalCounter(data.endings, 'ACQUAINTANCES')
+      );
+    }
+
+    function isValidGlobalStats(data) {
+      return hasOnlyAllowedFields(data, allowedStatsFields()) &&
+             data.keys().size() > 0 &&
+             data.keys().size() <= 5 &&
+             isValidOptionalCounter(data, 'totalVisitors') &&
+             isValidOptionalCounter(data, 'totalSessions') &&
+             isValidOptionalCounter(data, 'totalRidesStarted') &&
+             isValidOptionalCounter(data, 'totalRidesCompleted') &&
+             isValidEndingsMap(data);
+    }
+
+    function isValidGlobalStatsCreate(data) {
+      return isValidInitialCounter(data, 'totalVisitors') &&
+             isValidInitialCounter(data, 'totalSessions') &&
+             isValidInitialCounter(data, 'totalRidesStarted') &&
+             isValidInitialCounter(data, 'totalRidesCompleted') &&
+             (!('endings' in data) || (
+               isValidInitialCounter(data.endings, 'BLOCKED') &&
+               isValidInitialCounter(data.endings, 'LOVERS') &&
+               isValidInitialCounter(data.endings, 'BEST_FRIENDS') &&
+               isValidInitialCounter(data.endings, 'RIVALS') &&
+               isValidInitialCounter(data.endings, 'ACQUAINTANCES')
+             ));
+    }
+
+    function isValidEndingsTransition(newData, oldData) {
+      return (!('endings' in oldData) && !('endings' in newData)) ||
+             (!('endings' in oldData) && ('endings' in newData) &&
+               newData.endings is map &&
+               newData.endings.keys().size() > 0 &&
+               isValidNewIncrementCounter(newData.endings, 'BLOCKED') &&
+               isValidNewIncrementCounter(newData.endings, 'LOVERS') &&
+               isValidNewIncrementCounter(newData.endings, 'BEST_FRIENDS') &&
+               isValidNewIncrementCounter(newData.endings, 'RIVALS') &&
+               isValidNewIncrementCounter(newData.endings, 'ACQUAINTANCES')) ||
+             (('endings' in oldData) && ('endings' in newData) &&
+               oldData.endings is map && newData.endings is map &&
+               newData.endings.diff(oldData.endings).removedKeys().size() == 0 &&
+               isValidCounterTransition(newData.endings, oldData.endings, 'BLOCKED') &&
+               isValidCounterTransition(newData.endings, oldData.endings, 'LOVERS') &&
+               isValidCounterTransition(newData.endings, oldData.endings, 'BEST_FRIENDS') &&
+               isValidCounterTransition(newData.endings, oldData.endings, 'RIVALS') &&
+               isValidCounterTransition(newData.endings, oldData.endings, 'ACQUAINTANCES'));
+    }
+
+    function isValidGlobalStatsUpdate(newData, oldData) {
+      return newData.diff(oldData).removedKeys().size() == 0 &&
+             newData.diff(oldData).affectedKeys().size() > 0 &&
+             isValidCounterTransition(newData, oldData, 'totalVisitors') &&
+             isValidCounterTransition(newData, oldData, 'totalSessions') &&
+             isValidCounterTransition(newData, oldData, 'totalRidesStarted') &&
+             isValidCounterTransition(newData, oldData, 'totalRidesCompleted') &&
+             isValidEndingsTransition(newData, oldData);
+    }
+
+    // ===============================================================
+    // Collection Rules
+    // ===============================================================
+
+    // Aggregate game telemetry singleton: write-only (+1 increments),
+    // strictly schema-validated, never readable or deletable by clients.
+    match /stats/global {
+      allow read: if false;
+      allow delete: if false;
+      allow create: if isValidGlobalStats(request.resource.data) &&
+                       isValidGlobalStatsCreate(request.resource.data);
+      allow update: if isValidGlobalStats(request.resource.data) &&
+                       isValidGlobalStatsUpdate(request.resource.data, resource.data);
+    }
+
+    // Default deny for all other documents and subcollections
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}
